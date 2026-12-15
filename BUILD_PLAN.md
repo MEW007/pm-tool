@@ -1,10 +1,11 @@
 # PM Tool – Build Plan
 
 Online project management tool for running projects through meetings, minutes, actions, decisions and risks.
+From 04/01/2027 it is extended for use in an electrical installation company: team meetings, project/site meetings and client meetings (plan agreed 2026-12-15, see §1, §2 Q8–Q17, §3.8–3.10).
 
 - **Owner:** Ward Mertens
 - **Started:** 2026-10-06
-- **Status:** Phase 4 – Team
+- **Status:** Phase 4 – Team (live test pending) · Phase 4b – Company basis started
 
 ---
 
@@ -21,6 +22,20 @@ Online project management tool for running projects through meetings, minutes, a
 | 2026-10-06 | Repo | New separate repo `pm-tool`, **public** on GitHub |
 | 2026-10-06 | Supabase tier | **Free tier** to start, mitigated with keep-alive job (Phase 10); revisit Pro later if needed |
 | 2026-10-06 | Data scope | Not a PSA/client tool — this is a **private tool for Delaport ventures**; no third-party employer data-policy constraint |
+| 2026-12-15 | Company use | Extend pm-tool (not PSA-MoM) for the electrical installation company Ward leads from 04/01/2027. PSA-MoM is a functional reference only; no PSA-MoM code is copied |
+| 2026-12-15 | Meeting kinds | Project-based access stays. `projects.kind` = `job` (site/project), `team` (internal) or `client` (account); client page + "Mijn acties" read across projects |
+| 2026-12-15 | UI language | **Dutch only** (reverses 2026-10-06 "English"); code and DB stay English |
+| 2026-12-15 | Logins | Own staff only (±10–30). Externals have no login: contacts/members without profile, can own actions, receive minutes by PDF/e-mail |
+| 2026-12-15 | Company roles | `admin` (CEO/office: users, clients, meeting types; sees all projects) and `staff` (address book, clients, own projects) |
+| 2026-12-15 | Sign-in | Microsoft 365 (Entra ID via Supabase) for staff from go-live; magic links during development |
+| 2026-12-15 | Visibility | Members per project; client and management meetings only for their members; admins see everything |
+| 2026-12-15 | On site | Online only (mobile data/hotspot); tablet layout; no offline mode |
+| 2026-12-15 | Distribution | PDF + e-mail text first (sent from Outlook); sending from the tool later |
+| 2026-12-15 | Master data | Projects and clients entered by hand first; CSV import from ERP/planning software later |
+| 2026-12-15 | Hosting | Free tier during development; **Supabase Pro from go-live**, company account, EU |
+| 2026-12-15 | Risks | Risk register and Risk item type **optional per project** (`projects.risks_enabled`) |
+| 2026-12-15 | Meeting types | 7 company-wide types with stable, numbered agenda topics (§3.10) |
+| 2026-12-15 | Ownership | **Open (Q15)**: decided before go-live; development stays in this personal repo until then |
 
 ---
 
@@ -35,6 +50,16 @@ Online project management tool for running projects through meetings, minutes, a
 | Q5 | In a follow-up meeting, show open actions of **that meeting series only**, or **all open project actions**? | Default proposal: series only, with a toggle "show all project actions". | Proposed default accepted |
 | Q6 | Can action owners be people outside the team (e.g. contractor contacts without login)? | Proposal: yes, team members do not need a login. Only members with a login can edit. | Proposed default accepted |
 | Q7 | Minutes output: printable/PDF view needed? Distribution by email? | Proposal: print-friendly view (browser → PDF) in Phase 9. Email distribution later. | Proposed default accepted |
+| Q8 | Users and logins at the company? | RLS roles, plan, external view | Own staff only (±10–30); externals no login |
+| Q9 | Microsoft 365? | Sign-in method | Yes: Entra ID sign-in from go-live |
+| Q10 | Projects/clients from ERP? | Import vs manual | Manual first; CSV import later (Phase 11) |
+| Q11 | Offline on site? | Offline sync is a large extra | Online only |
+| Q12 | How do clients receive minutes? | Mail sending needs a server function | PDF + e-mail text first; sending later (Phase 11) |
+| Q13 | Who sees what? | RLS design | Members per project; admins see all |
+| Q14 | UI language? | Text in every screen | Dutch only |
+| Q15 | Who owns the tool (Ward personally, licensed to the company, or the company)? | Repo/accounts/contracts; check with lawyer/accountant | **Open** – decide before go-live (Phase 10) |
+| Q16 | Hosting budget? | Pausing, backups | Supabase Pro from go-live |
+| Q17 | Risk register at the company? | Scope of Phase 7 | Optional per project |
 
 ---
 
@@ -94,6 +119,38 @@ Actions can also be updated outside a meeting (e.g. owner marks done). Those upd
 - **Meetings:** last and next meeting per series, number of open actions per series, draft minutes not yet issued.
 - **Decisions:** latest 10 decisions.
 
+### 3.8 Company use: three meeting kinds
+| Project kind | Example | Members | Typical series |
+|---|---|---|---|
+| `job` | "2027-014 Renovatie school X" | own staff, client, architect, subcontractors | Werfvergadering, Projectoverleg intern, Start-, Opleveringsvergadering |
+| `team` | "Interne werking", "Directie" | own staff (Directie: management only) | Teammeeting, Directieoverleg |
+| `client` | "Klant: Bouwbedrijf Y" | account manager, CEO, client contacts | Klantoverleg |
+
+- **Clients** (company-wide): a client page shows its client project and all its `job` projects.
+- **Contacts** (company-wide address book): a person is entered once and linked to project memberships (`project_members.contact_id`).
+- **Company roles** on `profiles`: `admin` and `staff` (see §1). Externals never log in.
+- **"Mijn acties"** and the **CEO dashboard** read across all projects the user can see.
+
+### 3.9 Agenda topics and action rules (from PSA-MoM practice)
+- Each series has **numbered agenda topics** copied from its meeting type; numbers are stable (rename never breaks data, removing = deactivating). Every minute item has a `topic_no`.
+- Minutes editor per topic with **"Vorige keer"** (items of the previous meeting in the series for that topic), a **preparation page**, keyboard shortcuts and paste-and-split from OneNote.
+- **Enforced in the DB:** closing an action (`done`/`cancelled`) requires a comment (closing action or decision); changing an existing due date requires a comment (reason).
+- **Issue** requires at least one attendee present and every action with an owner and a due date.
+- **Output:** print/PDF, e-mail text; tablet layout for site meetings; photos/attachments per minute item (Supabase Storage, project RLS).
+
+### 3.10 Meeting types (confirmed 2026-12-15)
+| Type | Code | Kind | Topics |
+|---|---|---|---|
+| Werfvergadering | WV | job | 1. Veiligheid & werforganisatie · 2. Planning · 3. Leveringen & materiaal · 4. Uitvoering & technische punten · 5. Meerwerken & wijzigingen · 6. Keuring & oplevering (AREI) · 7. Varia |
+| Projectoverleg intern | PI | job | 1. Veiligheid · 2. Planning & bezetting · 3. Aankoop & materiaal · 4. Technische punten · 5. Budget & marge · 6. Meerwerken & facturatie · 7. Risico's · 8. Varia |
+| Startvergadering | SV | job | 1. Scope & contract · 2. Planning & mijlpalen · 3. Veiligheid & werforganisatie · 4. Contactpersonen & communicatie · 5. Documenten & plannen · 6. Varia |
+| Opleveringsvergadering | OV | job | 1. Rondgang & opmerkingen · 2. Keuringsverslag (AREI) · 3. Documenten (as-built, schema's, handleidingen) · 4. Openstaande punten & termijnen · 5. Varia |
+| Teammeeting | TM | team | 1. Veiligheid · 2. Mededelingen · 3. Planning & werkverdeling · 4. Personeel (verlof, afwezigheden, aanwervingen) · 5. Voertuigen & gereedschap · 6. Opleiding & attesten (BA4/BA5, VCA) · 7. Varia |
+| Directieoverleg | DO | team | 1. Veiligheid & incidenten · 2. Cijfers (omzet, marge, orderboek) · 3. Projecten & offertes · 4. Personeel · 5. Investeringen · 6. Varia |
+| Klantoverleg | KO | client | 1. Lopende projecten · 2. Planning komende maanden · 3. Nieuwe aanvragen & offertes · 4. Onderhoudscontracten & periodieke keuringen · 5. Facturatie & betalingen · 6. Service & klachten · 7. Varia |
+
+Directieoverleg lives in its own `team` project ("Directie") with management-only members. The topic "Risico's" always exists; the risk register and Risk item type only appear where `risks_enabled`.
+
 ---
 
 ## 4. Data model (Supabase / Postgres)
@@ -120,6 +177,20 @@ risks               id, project_id, ref, title, description, cause, consequence,
                     due_date, status, origin_item_id (nullable)
 risk_updates        id, risk_id, meeting_id (nullable), comment, status_before, status_after,
                     probability_after, impact_after, created_by, created_at
+```
+
+**Added for company use (migrations 006–007):**
+```
+profiles            + company_role (admin|staff|null)
+clients             id, name, vat_number, address, is_active, created_at
+contacts            id, full_name, company, client_id (nullable), function, email, phone, is_active
+projects            + kind (job|team|client), client_id (nullable), risks_enabled (bool)
+project_members     + contact_id (nullable) → contacts
+meeting_types       id, code, name, project_kind, is_active
+meeting_type_topics meeting_type_id, topic_no, name, sort, is_active
+meeting_series      + meeting_type_id (nullable)
+series_topics       series_id, topic_no, name, sort, is_active
+minute_items        + topic_no
 ```
 
 Decisions are `minute_items` with `type = 'decision'`, so there is no separate table. The decision log is a view.
@@ -203,12 +274,23 @@ that use them, so they got their own file rather than being folded into 001/003)
 - [x] Invite member as user (link login + access level) — no Admin API/service-role key available client-side, so this is self-serve: the person signs in once via the normal Login page (creating their `profiles` row automatically), then an admin uses "Link login" on their team row, matching by email against `profiles`, and sets `access_level`.
 - [ ] Not yet tested live — needs Ward, see §8
 
+### Phase 4b – Company basis (§3.8)
+- [x] Migration `006_company_basis.sql`: `profiles.company_role`, `clients`, `contacts`, `projects.kind/client_id/risks_enabled`, `project_members.contact_id`, `is_company_admin()/is_company_staff()`, `is_project_member()` widened so company admins can **read** every project (editing stays project-bound), guard trigger so nobody can raise their own role, project creation limited to staff. Existing dev users: project admins → company admin, others → staff; existing projects keep `risks_enabled = true`
+- [x] Local test harness `supabase/tests/run.sh` (throwaway Postgres 16/17 + auth stub, all migrations + seed + `test_*.sql`) and `test_006_company.sql`: anon, logged-in without role, staff, company admin; existing project RLS and views unchanged. Verified the suite fails when the role guard is broken on purpose
+- [ ] Admin screens: clients, contacts, user roles; project kind/client/risks switch in project settings
+- [ ] Apply live (Ward) + live check with anon key
+
+### Phase 4c – Meeting types and topics (§3.9, §3.10)
+- [ ] Migration `007`: `meeting_types`, `meeting_type_topics`, `series_topics`, `meeting_series.meeting_type_id`, `minute_items.topic_no`, seed of the 7 types
+- [ ] Series created from a type copies its topics; topic numbers stable
+
 ### Phase 5 – Meetings and minutes
-- [ ] Meeting series management
+- [ ] Meeting series management (from a meeting type)
 - [ ] Create meeting (auto number, copy attendees)
 - [ ] Attendance editor
-- [ ] Minutes editor with item types Info / Action / Decision / Risk
-- [ ] Issue minutes (lock)
+- [ ] **Preparation page**: open actions, previous minutes, project data
+- [ ] Minutes editor **per topic** with "Vorige keer", item types Info / Action / Decision / Risk (Risk only if `risks_enabled`), keyboard shortcuts, paste-and-split from OneNote
+- [ ] Issue minutes (lock) with validation: ≥1 attendee present, every action owner + due date
 
 ### Phase 6 – Action follow-up
 - [ ] "Review of open actions" section in a follow-up meeting
@@ -217,8 +299,11 @@ that use them, so they got their own file rather than being folded into 001/003)
 - [ ] Action list page with filters
 - [ ] Action timeline (history across meetings)
 - [ ] Minutes of meeting N show action status as of meeting N
+- [ ] DB rules: closing requires a comment; changing a due date requires a reason
+- [ ] **Mijn acties** across all projects
 
 ### Phase 7 – Risks and decisions
+- [ ] Risk register only for projects with `risks_enabled`
 - [ ] Risk register (CRUD, score, status)
 - [ ] Risk from minute item, linked both ways
 - [ ] Risk updates linked to meetings
@@ -240,8 +325,13 @@ built.
 - [ ] Responsive check: usable on a laptop screen and a phone, since meetings
       often get reviewed on the go
 - [ ] Replace the `ComingSoon` placeholder styling too, so it matches
+- [ ] **Dutch UI** for all screens (decision 2026-12-15)
+- [ ] **Tablet layout** for site meetings; photos/attachments per minute item (Supabase Storage with project RLS)
 
 ### Phase 9 – Dashboard and output
+- [ ] **CEO dashboard** across projects: open/overdue per person, project and client; meetings without issued minutes
+- [ ] **Client page**: client project + all its job projects
+- [ ] "Copy as e-mail text" for issued minutes
 - [ ] Dashboard: actions, risks (heat map), meetings, decisions
 - [ ] Print-friendly minutes view (PDF via browser)
 - [ ] Export actions/risks to CSV/Excel
@@ -251,7 +341,22 @@ built.
 - [ ] Nightly backup job — `backup.yml` exists but its schedule is **paused** (commented out) because it was failing every night with no `SUPABASE_DB_URL` secret configured, emailing Ward. To finish: add that secret (Supabase Settings → Database → Connection string → the URI one, as a GitHub repo **secret**, not variable), then uncomment the `schedule:` block in `.github/workflows/backup.yml`.
 - [ ] Audit: created_by / updated_by on all tables
 - [ ] Test with real project data (after Q3)
-- [ ] Short user guide in README
+- [ ] Short user guide in README (Dutch)
+
+### Phase 10b – Company go-live (after 04/01/2027)
+- [ ] Ownership settled (Q15)
+- [ ] Private repo (own organisation or company), created from `main` without the `claude/psa-mom` branch
+- [ ] Hosting from a private repo (Cloudflare Pages or Netlify; GitHub Pages needs a paid plan for private repos)
+- [ ] Supabase **Pro** project under a company account, EU; migrations applied; backups verified
+- [ ] Microsoft 365 (Entra ID) sign-in for staff; sign-up disabled
+- [ ] GDPR basics: Supabase DPA, privacy notice, retention period
+- [ ] Domain (e.g. `notulen.<bedrijf>.be`), staff invited
+
+### Phase 11 – Later
+- [ ] Send issued minutes by e-mail from the tool (Edge Function + mail service)
+- [ ] Word template in the company house style
+- [ ] CSV import of projects and clients from the ERP/planning software
+- [ ] Outlook calendar link
 
 ---
 
@@ -275,9 +380,15 @@ built.
 | 2026-10-13 | - | Ward was getting a nightly failure email from the `backup.yml` GitHub Action — it was scheduled from Phase 1 but needs a `SUPABASE_DB_URL` secret that was never set up (intentionally deferred to Phase 10). Paused the cron schedule (commented out, `workflow_dispatch` still works) rather than finishing the setup now, since backups aren't needed yet with only demo data in place. |
 | 2026-10-14 | 4 | Built `Team.tsx`: member list, admin-gated add/edit (including the `is_active` toggle as the "deactivate", no separate delete), and "Link login" (search `profiles` by email, since there's no Admin API/service-role key available client-side to invite someone directly — the person has to sign in once themselves first). Wired into `App.tsx`, replacing the `ComingSoon` placeholder. Learned from the Phase 3 RETURNING incident, so every insert/update in this file deliberately skips `.select()` — verified by reading each call, not just assumed. `npm run build` clean, dev server serves the new page with no console errors. **Not yet tested live.** |
 
+| 2026-12-15 | - | Ward leaves PSA on 04/01/2027 and becomes CEO of an electrical installation company. Assessed reuse: PSA-MoM (built for PSA, file/OneDrive-based, no tablet support) is used only as a functional reference; pm-tool is extended. Plan agreed: three project kinds (job/team/client), company-wide clients/contacts/roles, 7 meeting types with numbered topics, stricter action rules in the DB, Dutch UI, Microsoft 365 sign-in and Supabase Pro at go-live. Q8–Q17 answered (Q15 ownership open). New phases 4b, 4c, 10b, 11. |
 ---
 
 ## 8. Resume here (next session)
+
+**Current work:** Phase 4b – company basis (migration `006`), built and tested locally first.
+
+**Waiting on Ward (Phase 4 live test, unchanged from before):**
+
 
 Phase 0–3 are complete and confirmed live. Phase 4 (Team) is built and builds clean, but **not yet tested live** — needs Ward:
 
