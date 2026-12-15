@@ -93,14 +93,23 @@ These rules go into DB triggers, so the app and later imports cannot bypass them
 
 The personal Supabase project and repo stay as the development and test environment until the company environment is live.
 
-## 4. Default meeting types (proposal, to confirm)
+## 4. Default meeting types (confirmed 15/12/2026)
 
-| Type | Kind | Topics |
-|---|---|---|
-| Werfvergadering | job | 1. Veiligheid & werforganisatie · 2. Planning · 3. Uitvoering & technische punten · 4. Meerwerken & wijzigingen · 5. Leveringen & materiaal · 6. Keuring & oplevering (AREI) · 7. Varia |
-| Projectoverleg intern | job | 1. Veiligheid · 2. Planning & bezetting · 3. Budget, meerwerken & facturatie · 4. Technische punten · 5. Risico's · 6. Varia |
-| Teammeeting | team | 1. Veiligheid · 2. Mededelingen · 3. Planning & werkverdeling · 4. Opleiding & attesten (BA4/BA5, VCA) · 5. Varia |
-| Klantoverleg | client | 1. Lopende projecten · 2. Nieuwe aanvragen & offertes · 3. Facturatie & betalingen · 4. Service & klachten · 5. Varia |
+Seeded in phase 4c as company-wide templates. A series copies the topics of its type; topic numbers are stable afterwards. Admins can rename, deactivate or add topics and types later in Settings.
+
+| Type | Code | Kind | Topics |
+|---|---|---|---|
+| Werfvergadering | WV | job | 1. Veiligheid & werforganisatie · 2. Planning · 3. Leveringen & materiaal · 4. Uitvoering & technische punten · 5. Meerwerken & wijzigingen · 6. Keuring & oplevering (AREI) · 7. Varia |
+| Projectoverleg intern | PI | job | 1. Veiligheid · 2. Planning & bezetting · 3. Aankoop & materiaal · 4. Technische punten · 5. Budget & marge · 6. Meerwerken & facturatie · 7. Risico's · 8. Varia |
+| Startvergadering | SV | job | 1. Scope & contract · 2. Planning & mijlpalen · 3. Veiligheid & werforganisatie · 4. Contactpersonen & communicatie · 5. Documenten & plannen · 6. Varia |
+| Opleveringsvergadering | OV | job | 1. Rondgang & opmerkingen · 2. Keuringsverslag (AREI) · 3. Documenten (as-built, schema's, handleidingen) · 4. Openstaande punten & termijnen · 5. Varia |
+| Teammeeting | TM | team | 1. Veiligheid · 2. Mededelingen · 3. Planning & werkverdeling · 4. Personeel (verlof, afwezigheden, aanwervingen) · 5. Voertuigen & gereedschap · 6. Opleiding & attesten (BA4/BA5, VCA) · 7. Varia |
+| Directieoverleg | DO | team | 1. Veiligheid & incidenten · 2. Cijfers (omzet, marge, orderboek) · 3. Projecten & offertes · 4. Personeel · 5. Investeringen · 6. Varia |
+| Klantoverleg | KO | client | 1. Lopende projecten · 2. Planning komende maanden · 3. Nieuwe aanvragen & offertes · 4. Onderhoudscontracten & periodieke keuringen · 5. Facturatie & betalingen · 6. Service & klachten · 7. Varia |
+
+Notes:
+- **Directieoverleg** lives in its own `team` project (e.g. "Directie") whose members are management only, so its minutes stay restricted (Q13).
+- The topic **Risico's** in Projectoverleg intern is always available. The risk *register* and the *Risk* item type only appear on projects with `risks_enabled` (Q17).
 
 ## 5. Phases
 
@@ -145,7 +154,7 @@ Not reused, because the database and logins make them unnecessary: file storage,
 | Q16 | Budget | **Supabase Pro from go-live**; free tier during development. |
 | Q17 | Risk register | **Optional per project** (`projects.risks_enabled`). |
 
-Still to confirm: the default meeting types and topics in §4.
+All questions answered; meeting types and topics confirmed in §4.
 
 ## 8. Timing
 
