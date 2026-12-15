@@ -277,7 +277,8 @@ that use them, so they got their own file rather than being folded into 001/003)
 ### Phase 4b – Company basis (§3.8)
 - [x] Migration `006_company_basis.sql`: `profiles.company_role`, `clients`, `contacts`, `projects.kind/client_id/risks_enabled`, `project_members.contact_id`, `is_company_admin()/is_company_staff()`, `is_project_member()` widened so company admins can **read** every project (editing stays project-bound), guard trigger so nobody can raise their own role, project creation limited to staff. Existing dev users: project admins → company admin, others → staff; existing projects keep `risks_enabled = true`
 - [x] Local test harness `supabase/tests/run.sh` (throwaway Postgres 16/17 + auth stub, all migrations + seed + `test_*.sql`) and `test_006_company.sql`: anon, logged-in without role, staff, company admin; existing project RLS and views unchanged. Verified the suite fails when the role guard is broken on purpose
-- [ ] Admin screens: clients, contacts, user roles; project kind/client/risks switch in project settings
+- [x] Admin screens (Dutch): **Klanten** (`/clients`, admin edits, staff reads), **Contacten** (`/contacts`, address book with search; staff add, admin or creator edits), **Gebruikers** (`/users`, admin assigns Medewerker/Beheerder; own role locked against self-lockout), **Instellingen** per project (code, name, kind, client, risk register switch; Risks menu item only when switched on), project list grouped by kind with kind/client on "Nieuw project", Team "Kies uit adresboek" (stores `contact_id`). `CompanyContext` loads the user's company role; `dutchError()` turns RLS/check errors into Dutch messages
+- [x] UI tested in Chromium against the real migrations: local Postgres 16 + a small PostgREST stand-in (supabase-js calls → SQL as role `authenticated` with the user's id, so RLS applies) + `vite` dev server, as a user without role, a company admin and staff — 27 checks, no console errors. Not yet tested against the live Supabase project
 - [ ] Apply live (Ward) + live check with anon key
 
 ### Phase 4c – Meeting types and topics (§3.9, §3.10)
@@ -381,11 +382,16 @@ built.
 | 2026-10-14 | 4 | Built `Team.tsx`: member list, admin-gated add/edit (including the `is_active` toggle as the "deactivate", no separate delete), and "Link login" (search `profiles` by email, since there's no Admin API/service-role key available client-side to invite someone directly — the person has to sign in once themselves first). Wired into `App.tsx`, replacing the `ComingSoon` placeholder. Learned from the Phase 3 RETURNING incident, so every insert/update in this file deliberately skips `.select()` — verified by reading each call, not just assumed. `npm run build` clean, dev server serves the new page with no console errors. **Not yet tested live.** |
 
 | 2026-12-15 | - | Ward leaves PSA on 04/01/2027 and becomes CEO of an electrical installation company. Assessed reuse: PSA-MoM (built for PSA, file/OneDrive-based, no tablet support) is used only as a functional reference; pm-tool is extended. Plan agreed: three project kinds (job/team/client), company-wide clients/contacts/roles, 7 meeting types with numbered topics, stricter action rules in the DB, Dutch UI, Microsoft 365 sign-in and Supabase Pro at go-live. Q8–Q17 answered (Q15 ownership open). New phases 4b, 4c, 10b, 11. |
+| 2026-12-15 | 4b | Migration `006_company_basis.sql` + local DB test harness (`supabase/tests/run.sh`, verified to fail on a deliberately broken rule). Admin screens built (Klanten, Contacten, Gebruikers, project Instellingen, address-book picker in Team) and click-tested in Chromium against local Postgres via a PostgREST stand-in (27 checks as no-role user, company admin and staff). The existing pages keep the Vite starter styling (centred text) until Phase 8. **Needs Ward:** apply `006` live before this branch is merged to `main`, because the new screens read the new columns. |
 ---
 
 ## 8. Resume here (next session)
 
-**Current work:** Phase 4b – company basis (migration `006`), built and tested locally first.
+**Current work:** Phase 4b is built and tested locally on branch `claude/company-plan`. To finish it live (in this order):
+1. Phase 4 Team live test (below) on the current `main` deploy.
+2. Supabase SQL editor: run `supabase/migrations/006_company_basis.sql`, then `select email, company_role from profiles;` (your address must show `admin`).
+3. Merge `claude/company-plan` into `main` (deploys the new screens), then check Klanten, Contacten, Gebruikers and project Instellingen live.
+Then Phase 4c (meeting types and topics).
 
 **Waiting on Ward (Phase 4 live test, unchanged from before):**
 
