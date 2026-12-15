@@ -1,18 +1,23 @@
 name: Supabase keep-alive
 
+# Free-tier Supabase projects pause after about a week without activity, after
+# which the project's hostname stops resolving and the app fails with
+# "Failed to fetch" (happened late Oct 2026). Ping daily, and make the ping hit
+# the database (a REST table query) rather than only the auth service.
 on:
   schedule:
-    - cron: '0 6 * * 1' # every Monday, 06:00 UTC
+    - cron: '17 5 * * *' # every day, 05:17 UTC
   workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Supabase auth endpoint
-        # /rest/v1/ root requires the service_role key on current Supabase gateways;
-        # /auth/v1/settings works with the anon key and is enough to count as activity.
+      - name: Query the database through the REST API
+        # Returns [] for the anon key (RLS hides every row), but it is a real
+        # database query, so it counts as project activity.
         run: |
-          curl -sf "${{ vars.VITE_SUPABASE_URL }}/auth/v1/settings" \
+          curl -sf "${{ vars.VITE_SUPABASE_URL }}/rest/v1/projects?select=id&limit=1" \
             -H "apikey: ${{ vars.VITE_SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ vars.VITE_SUPABASE_ANON_KEY }}" \
             -o /dev/null
