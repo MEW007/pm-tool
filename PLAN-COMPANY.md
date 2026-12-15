@@ -1,6 +1,6 @@
 # PM Tool for the new company: extension plan (proposal)
 
-**Status:** proposal, awaiting Ward's OK. Nothing here is built yet.
+**Status:** proposal; open questions answered on 15/12/2026 (see §7), awaiting final go. Nothing here is built yet.
 **Date:** 15/12/2026.
 **Context:** From 04/01/2027 Ward is CEO of an electrical installation company. The tool must record three kinds of meetings:
 - **team meetings**: internal, recurring;
@@ -45,12 +45,13 @@ A **client page** shows everything for one client: its client project and all it
 
 - **`clients`**: name, VAT number, address, active.
 - **`contacts`**: a company-wide address book with name, company, function, e-mail, phone and active flag. Today `project_members` stores name, e-mail and company per project; it gets an optional `contact_id`, so the same person is entered once and reused across projects.
-- **`company_roles`** on `profiles`, with three levels:
-  - `admin`: CEO/office, manages users, clients and meeting types;
-  - `staff`: sees the company-wide address book and clients;
-  - none: an external user with a login, who only sees their own projects.
+- **`company_roles`** on `profiles`, with two levels (Q8: only own staff log in):
+  - `admin`: CEO/office, manages users, clients and meeting types, and sees all projects;
+  - `staff`: sees the company-wide address book and clients, plus the projects they are a member of (Q13).
 
-RLS on the company-wide tables: readable by `staff`/`admin`, writable by `admin`, except contacts, which `staff` can add.
+Externals (client, architect, subcontractors) get **no login**: they are contacts and project members without a profile, can own actions, and receive the minutes as PDF or e-mail text (Q12).
+
+RLS on the company-wide tables: readable by `staff`/`admin`, writable by `admin`, except contacts, which `staff` can add. Project data: members per project, admins see everything (Q13).
 
 ### 2.3 Agenda topics per meeting type (from PSA-MoM)
 
@@ -75,15 +76,18 @@ These rules go into DB triggers, so the app and later imports cannot bypass them
   - "copy as e-mail text" (no server needed);
   - later, sending the minutes to the attendees and distribution list straight from the tool (Supabase Edge Function + a mail service);
   - later, a Word template in the company's house style.
-- **UI language: Dutch** (code and database stay English). This reverses decision 2026-10-06 "UI language English"; see Q14.
+- **UI language: Dutch only** (code and database stay English). This reverses decision 2026-10-06 "UI language English" (Q14).
+- **Sign-in with Microsoft 365** (Supabase Azure/Entra ID provider) for staff, replacing magic links at go-live (Q9).
+- **Risk register optional per project** (`projects.risks_enabled`): the Risk item type and register only appear where switched on (Q17).
+- **Online only** on site (mobile data or hotspot); no offline mode (Q11).
 
 ## 3. Infrastructure for the company
 
 | Item | Now (personal) | Proposal (company) |
 |---|---|---|
-| Repo | `MEW007/pm-tool`, public | new **private** repo in the company's GitHub organisation, created from `main` (without the `claude/psa-mom` branch) |
+| Repo | `MEW007/pm-tool`, public | **ownership not decided yet (Q15)**: keep developing in the personal repo until 04/01/2027; before go-live either a private repo in your own organisation licensed to the company, or a private repo owned by the company. Either way created from `main` without the `claude/psa-mom` branch |
 | Hosting | GitHub Pages | GitHub Pages needs a paid plan for private repos. Use **Cloudflare Pages** or **Netlify** (free tier, private repos OK) instead, or a GitHub Team plan |
-| Database | personal Supabase project, free tier | new Supabase project under a **company** account, **Pro** plan (≈ USD 25/month: no pausing, daily backups), EU region |
+| Database | personal Supabase project, free tier | new Supabase project under a **company** account, **Pro** plan from go-live (≈ USD 25/month: no pausing, daily backups), EU region (Q16) |
 | Domain | `*.github.io` | e.g. `notulen.<bedrijf>.be` |
 | Privacy (GDPR) | demo data | client and contact data: sign Supabase's DPA, add a short privacy notice, decide on a retention period |
 
@@ -105,15 +109,15 @@ The existing phases 5–10 stay, extended and reordered. Each phase ends with th
 | Phase | Content | Depends on |
 |---|---|---|
 | **4 (finish)** | Live test of Team; the cleanups from BUILD_PLAN §8 (drop `rls_test`, two-user RLS check, disable sign-up) | – |
-| **4b – Company basis** | Migration `006`: `projects.kind` + `client_id`, `clients`, `contacts`, `project_members.contact_id`, company roles + RLS, with tests as a non-member, as `staff` and as an external user. Admin screens for clients and contacts | Q8, Q13 |
+| **4b – Company basis** | Migration `006`: `projects.kind` + `client_id` + `risks_enabled`, `clients`, `contacts`, `project_members.contact_id`, company roles (`admin`/`staff`) + RLS, tested as a non-member, as `staff` and as `admin`. Admin screens for clients and contacts | – |
 | **4c – Meeting types & topics** | Migration `007`: `meeting_types`, `series_topics`, `minute_items.topic_no`, seed of §4 | §4 confirmed |
 | **5 – Meetings & minutes** | Series (from a meeting type), create meeting (number + attendees copied), attendance, **preparation page** (open actions, previous minutes, project data), minutes editor **per topic** with "Vorige keer", keyboard shortcuts (Enter = new item, Ctrl+1/2/3/4 = type), paste-and-split from OneNote, issue minutes | 4c |
 | **6 – Action follow-up** | Review of open actions inside the meeting, updates per meeting, the DB rules of §2.4, action timeline, minutes N show status as of N, **Mijn acties** across projects | 5 |
-| **7 – Risks & decisions** | As planned (register, risk from minute item, decision log) | 6 |
+| **7 – Risks & decisions** | Decision log; risk register and risk from minute item **only for projects with `risks_enabled`** | 6 |
 | **8 – Design & mobile** | Dutch UI, house style, **tablet layout for site meetings**, photos/attachments (Storage + RLS) | 5–7 |
 | **9 – Dashboard & output** | **CEO dashboard** (open/overdue per person, project and client; meetings without issued minutes), client page, print/PDF, e-mail text, CSV export | 6 |
-| **10 – Company go-live** | Company repo + hosting + Supabase Pro (§3), migrations applied, users invited, backups verified, short Dutch user guide | 9 |
-| **11 – Later** | Sending minutes by e-mail (Edge Function), Word template, import of projects/clients from the ERP or planning software (CSV, as the PSA project list was), Outlook calendar link | as needed |
+| **10 – Company go-live** | Ownership settled (Q15); repo + hosting + Supabase Pro (§3); **Microsoft 365 sign-in**; migrations applied; staff invited; backups verified; short Dutch user guide | 9, Q15 |
+| **11 – Later** | Sending minutes by e-mail from the tool (Edge Function), Word template, **CSV import of projects/clients** from the ERP or planning software (Q10), Outlook calendar link | as needed |
 
 ## 6. Reused from PSA-MoM (as ideas, rewritten for this stack)
 
@@ -126,20 +130,22 @@ The existing phases 5–10 stay, extended and reordered. Each phase ends with th
 
 Not reused, because the database and logins make them unnecessary: file storage, merge-on-save, lock files, OneDrive conflict copies, Power Automate.
 
-## 7. Open questions
+## 7. Open questions: answers (15/12/2026)
 
-| # | Question | Why it matters | Proposed default |
-|---|---|---|---|
-| Q8 | How many users, and in which roles (office, project managers, site leaders, technicians)? Do externals (client, architect) need a login, or do they only receive the minutes? | RLS roles, Supabase plan, how much effort goes into the external view | ±10–30 staff users; externals without a login, minutes by mail |
-| Q9 | Does the company use Microsoft 365? | Sign-in with Microsoft (Supabase supports Azure AD) instead of magic links; later an Outlook link | Yes; Microsoft sign-in in phase 10 |
-| Q10 | Which software holds projects and clients (ERP, planning, offers)? Can it export CSV? | Project numbers and clients imported instead of typed in | Manual entry first; CSV import in phase 11 |
-| Q11 | Site meetings on a tablet: is there always mobile internet, or is offline needed? | Offline support is a big extra (sync/merge again) | Online only; offline is out of scope |
-| Q12 | Should clients receive the minutes directly from the tool? | Mail sending needs a server function and a mail service | Copy as e-mail text / PDF first; sending in phase 11 |
-| Q13 | Who sees what? Site leaders only their own projects? Client meetings only for management? | RLS design of phase 4b | Project membership decides; client projects only for members |
-| Q14 | UI language Dutch? Also French (clients in Wallonia/Brussels)? | Text in the code, and whether multi-language support is needed | Dutch only |
-| Q15 | Which company (name, GitHub organisation, domain), and who owns the tool: you personally (licensed to the company) or the company? | Repo ownership, accounts, contracts; check this with the company's lawyer or accountant | To discuss |
-| Q16 | Budget for Supabase Pro (≈ USD 25/month) and possibly a domain? | Pausing and backups on the free tier | Pro from go-live |
-| Q17 | Is a risk register useful at the company, or should it be hidden at first? | Scope of phase 7 | Keep it, but optional per project |
+| # | Question | Answer |
+|---|---|---|
+| Q8 | Users and logins | **Own staff only** (±10–30: office, project managers, site leaders). Externals have no login; they own actions and receive minutes by PDF/e-mail. |
+| Q9 | Microsoft 365? | **Yes**: staff sign in with their Microsoft account (Entra ID) from go-live; Outlook link later. |
+| Q10 | Projects/clients from ERP | **Manual entry first**; CSV import from the ERP/planning software later (phase 11). |
+| Q11 | Offline on site | **Online is enough**; no offline mode. |
+| Q12 | Distribution of minutes | **PDF and e-mail text first**, sent from Outlook; sending from the tool later (phase 11). |
+| Q13 | Visibility | **Members per project**; client meetings only for their members; admins see everything. |
+| Q14 | UI language | **Dutch only**. |
+| Q15 | Ownership of the tool | **Decide later**, before go-live (phase 10); check with the company's lawyer/accountant. Development continues in the personal repo until then. |
+| Q16 | Budget | **Supabase Pro from go-live**; free tier during development. |
+| Q17 | Risk register | **Optional per project** (`projects.risks_enabled`). |
+
+Still to confirm: the default meeting types and topics in §4.
 
 ## 8. Timing
 
