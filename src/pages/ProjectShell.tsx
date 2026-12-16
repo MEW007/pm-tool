@@ -26,7 +26,7 @@ function Shell() {
           Dashboard
         </NavLink>
         <NavLink to="meetings" style={linkStyle}>
-          Meetings
+          Vergaderingen
         </NavLink>
         <NavLink to="actions" style={linkStyle}>
           Actions

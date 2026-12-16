@@ -1,0 +1,51 @@
+name: Tests
+
+# Database tests (supabase/tests) and Chromium UI tests (tests/ui) on a local
+# Postgres in the runner -- nothing here touches the live Supabase project.
+# Runs on every branch push and pull request; deploy.yml calls it first, so
+# main is only deployed when the tests are green.
+on:
+  push:
+    branches-ignore: [main] # main runs these through deploy.yml before deploying
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    name: Database tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make sure Postgres binaries are present
+        run: ls /usr/lib/postgresql/*/bin/pg_ctl || (sudo apt-get update && sudo apt-get install -y postgresql)
+      - name: Migrations + seed + test_*.sql on a throwaway Postgres
+        run: supabase/tests/run.sh
+
+  ui:
+    name: UI tests (Chromium)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Make sure Postgres binaries are present
+        run: ls /usr/lib/postgresql/*/bin/pg_ctl || (sudo apt-get update && sudo apt-get install -y postgresql)
+      - run: npm ci
+      - name: Test-only tools (not in package.json)
+        run: npm i --no-save --no-audit --no-fund pg@8.23.1 playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - name: Chromium tests against local Postgres + PostgREST stand-in
+        run: tests/ui/run.sh
+      - name: Screenshots and logs (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-output
+          path: tests/ui/output
+          retention-days: 7

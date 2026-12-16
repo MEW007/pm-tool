@@ -7,6 +7,8 @@ import { supabase } from './lib/supabase'
 import Clients from './pages/Clients'
 import Contacts from './pages/Contacts'
 import Login from './pages/Login'
+import MeetingPage from './pages/MeetingPage'
+import Meetings from './pages/Meetings'
 import MeetingTypes from './pages/MeetingTypes'
 import ProjectSelect from './pages/ProjectSelect'
 import ProjectSettings from './pages/ProjectSettings'
@@ -66,7 +68,8 @@ export default function App() {
           >
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<ComingSoon title="Dashboard" phase="Phase 9" />} />
-            <Route path="meetings" element={<ComingSoon title="Meetings" phase="Phase 5" />} />
+            <Route path="meetings" element={<Meetings />} />
+            <Route path="meetings/:meetingId" element={<MeetingPage />} />
             <Route path="actions" element={<ComingSoon title="Actions" phase="Phase 6" />} />
             <Route path="decisions" element={<ComingSoon title="Decisions" phase="Phase 7" />} />
             <Route path="risks" element={<ComingSoon title="Risks" phase="Phase 7" />} />
