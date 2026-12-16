@@ -5,7 +5,7 @@ From 04/01/2027 it is extended for use in an electrical installation company: te
 
 - **Owner:** Ward Mertens
 - **Started:** 2026-10-06
-- **Status:** Phase 4 – Team (live test pending) · Phase 4b – Company basis started
+- **Status (2026-12-16):** Phases 0–4c live. Phase 5 (meetings and minutes) built and tested locally, waiting for migration `008` live and Ward's live test. Next: Phase 6 (action follow-up).
 
 ---
 
@@ -203,28 +203,27 @@ All schema changes are SQL migration files in the repo (`supabase/migrations/`),
 
 ---
 
-## 5. Repository structure (proposed)
+## 5. Repository structure
 
 ```
 pm-tool/
 ├── .github/workflows/
-│   ├── deploy.yml          build + deploy to GitHub Pages
-│   ├── keepalive.yml       ping Supabase (free tier)
-│   └── backup.yml          nightly pg_dump to a private location
+│   ├── deploy.yml          build + deploy to GitHub Pages (on push to main)
+│   ├── keepalive.yml       daily database query so the free-tier project doesn't pause
+│   └── backup.yml          nightly pg_dump (schedule paused, see Phase 10)
 ├── supabase/
-│   ├── migrations/         numbered SQL files
-│   └── seed.sql            demo project for testing
+│   ├── migrations/         001–008, numbered SQL files (the only way to change the schema)
+│   ├── seed.sql            demo project for testing
+│   └── tests/              run.sh = throwaway Postgres + all migrations + test_*.sql (§9)
+├── tests/ui/               optional Chromium UI tests against a local Postgres (§9)
 ├── src/
-│   ├── lib/supabase.ts     client (URL + anon key from env)
-│   ├── pages/              Login, ProjectSelect, Dashboard, Meetings, MeetingDetail,
-│   │                       Actions, Decisions, Risks, Team, Settings
-│   ├── components/
-│   └── types/              generated DB types
+│   ├── lib/                supabase client, Auth/Company/Project contexts, labels, meetings, pasteSplit
+│   ├── components/         AdminNav, ComingSoon
+│   └── pages/              Login, ProjectSelect, ProjectShell, Team, ProjectSettings,
+│                           Clients, Contacts, Users, MeetingTypes, Meetings, MeetingPage
 ├── BUILD_PLAN.md
 └── README.md
 ```
-
----
 
 ## 6. Build phases
 
@@ -272,7 +271,7 @@ that use them, so they got their own file rather than being folded into 001/003)
 ### Phase 4 – Team
 - [x] Team list, add/edit/deactivate member — `src/pages/Team.tsx`. Admin-only (gated both in the UI via `isAdmin` and independently by RLS). "Deactivate" is the existing `is_active` toggle in the edit form, no separate delete button (matches the schema's soft-disable design).
 - [x] Invite member as user (link login + access level) — no Admin API/service-role key available client-side, so this is self-serve: the person signs in once via the normal Login page (creating their `profiles` row automatically), then an admin uses "Link login" on their team row, matching by email against `profiles`, and sets `access_level`.
-- [ ] Not yet tested live — needs Ward, see §8
+- [x] Tested live by Ward (2026-12-16): add/edit/deactivate members, magic-link logins with two accounts, "Link login"; picking a member from the address book confirmed in the 4b live check
 
 ### Phase 4b – Company basis (§3.8)
 - [x] Migration `006_company_basis.sql`: `profiles.company_role`, `clients`, `contacts`, `projects.kind/client_id/risks_enabled`, `project_members.contact_id`, `is_company_admin()/is_company_staff()`, `is_project_member()` widened so company admins can **read** every project (editing stays project-bound), guard trigger so nobody can raise their own role, project creation limited to staff. Existing dev users: project admins → company admin, others → staff; existing projects keep `risks_enabled = true`
@@ -290,7 +289,7 @@ that use them, so they got their own file rather than being folded into 001/003)
 - [x] **Vergadertypes** screen (`/meeting-types`, Dutch): staff read, admins rename types and topics, deactivate/reactivate, add topics (next number) and add new types with an initial topic list. UI test extended (41 checks, no console errors)
 - [x] `007` applied live by Ward (2026-12-16); verified: 7 types, 46 topics, `minute_items.topic_no`, 6 triggers, 9 policies (a second run correctly stopped at "relation already exists")
 - [x] Merged to `main` and deployed
-- [ ] Live check of Vergadertypes by Ward
+- [x] Live check of Vergadertypes by Ward (2026-12-16): "test was perfect"
 
 ### Phase 5 – Meetings and minutes
 - [x] Migration `008_minutes_editor_rules.sql`: item title edits sync to the linked action/risk; changing an item's type creates/removes its action/risk (refused once there is follow-up); risk items only where `risks_enabled`; editors may delete items of draft meetings (risks now cascade like actions; items with follow-up can't be deleted); issuing requires ≥1 attendee present and owner + due date on every action of the meeting, `issued_at`/`issued_by` stamped by the DB (cleared on reopen). Tested in `test_008_minutes_editor.sql` (verified to fail when a guard is removed)
@@ -305,14 +304,14 @@ that use them, so they got their own file rather than being folded into 001/003)
 - [ ] Apply `008` live (Ward), merge to `main`, live test by Ward
 
 ### Phase 6 – Action follow-up
-- [ ] "Review of open actions" section in a follow-up meeting
-- [ ] Record update per action (comment, status, due date) linked to the meeting
-- [ ] Decision on an existing action
-- [ ] Action list page with filters
-- [ ] Action timeline (history across meetings)
-- [ ] Minutes of meeting N show action status as of meeting N
-- [ ] DB rules: closing requires a comment; changing a due date requires a reason
-- [ ] **Mijn acties** across all projects
+The core rule of §3.5, built on the meeting page of Phase 5 and the existing `action_updates` table + `action_updates_apply()` trigger.
+- [ ] Migration `009`: DB rules on `action_updates` — `status_before`/`due_before` filled from the action by a trigger (not trusted from the client); closing (`done`/`cancelled`) requires a comment (closing action or decision); a changed existing due date requires a comment (reason); updates on a closed action only to reopen it (also with a comment). Tests in `test_009_*.sql`
+- [ ] Meeting page: section **"Opvolging open acties"** — the open actions of this series (toggle: whole project), plus the actions already updated in this meeting. Per action: comment, new status, new deadline (reason required), close (closing comment required). Each update is stored with this `meeting_id`; overdue in red
+- [ ] **Decision on an existing action**: a Beslissing item can reference an action (`related_action_id`); optionally close the action with that decision as closing comment
+- [ ] Issued minutes show each action's status **as recorded in that meeting** (from `action_updates` / `v_action_timeline`), never today's status
+- [ ] Project page **Acties**: list with filters (owner, status, overdue, series, period) and search; per action its **timeline** (raised in WV-03, updated in WV-04, closed in WV-06); updates outside a meeting (`meeting_id` null) shown as "buiten vergadering"
+- [ ] **Mijn acties** across all projects (actions whose owner is a `project_members` row linked to the logged-in profile), linked from the project overview; overdue first
+- [ ] UI tests extended (`tests/ui/test-actions.cjs`)
 
 ### Phase 7 – Risks and decisions
 - [ ] Risk register only for projects with `risks_enabled`
@@ -339,6 +338,7 @@ built.
 - [ ] Replace the `ComingSoon` placeholder styling too, so it matches
 - [ ] **Dutch UI** for all screens (decision 2026-12-15)
 - [ ] **Tablet layout** for site meetings; photos/attachments per minute item (Supabase Storage with project RLS)
+- [ ] Known now: the Vite starter stylesheet (`src/index.css`) centres all text and uses a very large `h1`, which overlaps the subtitle (the meeting page title was made smaller as a stopgap); the remaining English menu items (Dashboard, Actions, Decisions, Risks, Team, "All projects", "Sign out") and the English Team page go Dutch here
 
 ### Phase 9 – Dashboard and output
 - [ ] **CEO dashboard** across projects: open/overdue per person, project and client; meetings without issued minutes
@@ -349,7 +349,7 @@ built.
 - [ ] Export actions/risks to CSV/Excel
 
 ### Phase 10 – Hardening
-- [ ] Keep-alive job (free tier)
+- [x] Keep-alive job (free tier): daily database query since 2026-12-15 (`76d4e0f`), after the project had paused once
 - [ ] Nightly backup job — `backup.yml` exists but its schedule is **paused** (commented out) because it was failing every night with no `SUPABASE_DB_URL` secret configured, emailing Ward. To finish: add that secret (Supabase Settings → Database → Connection string → the URI one, as a GitHub repo **secret**, not variable), then uncomment the `schedule:` block in `.github/workflows/backup.yml`.
 - [ ] Audit: created_by / updated_by on all tables
 - [ ] Test with real project data (after Q3)
@@ -398,30 +398,34 @@ built.
 | 2026-12-16 | 4b | Logins (magic link, two accounts) confirmed working by Ward. Magic links only work in the browser window where they were requested (PKCE) and expire after 1 hour. Migration `006` applied live (roles as designed). `claude/company-plan` merged to `main` and deployed. |
 | 2026-12-16 | 4c | Migration `007` (meeting types, numbered agenda topics, series copies, topic check on minute items) + tests + Vergadertypes admin screen. Built and tested locally; waiting for Ward to apply `007` live before merging to `main`. |
 | 2026-12-16 | 5 | Phase 5 built: migration `008` (minutes editor rules) + tests, Vergaderingen page (series from meeting types, meetings), meeting page with preparation, attendance, minutes per agenda topic ("Vorige keer", keyboard flow, paste-and-split), issue/reopen. UI-tested in Chromium against local Postgres (37 checks). Waiting for Ward to apply `008` live. |
+| 2026-12-16 | - | Plan updated: status, Phase 4/4c live checks ticked, Phase 6 detailed (migration `009` rules, follow-up section on the meeting page, decisions on actions, status-as-of-meeting, Acties page with timeline, Mijn acties), Phase 8 findings, repository structure, new §8 and §9 (testing). UI tests moved from a temporary folder into `tests/ui/` with `run.sh` and README. |
 ---
 
 ## 8. Resume here (next session)
 
-**Current work:** Phases 4b and 4c are live. Phase 5 is built and tested locally on `claude/company-plan`. To finish it:
-1. Supabase SQL editor: run the contents of `supabase/migrations/008_minutes_editor_rules.sql` (once).
-2. Merge `claude/company-plan` into `main` (deploys Vergaderingen and the meeting page), then Ward tests a real meeting live.
-Then Phase 6 (action follow-up in the meeting: "Review of open actions", updates per meeting, Mijn acties).
+**Where things stand (2026-12-16):** everything up to Phase 4c is live on `main`. Phase 5 (meetings and minutes) is built and tested locally on branch `claude/company-plan` (37 UI checks, all DB tests green).
 
-**Waiting on Ward (Phase 4 live test, unchanged from before):**
+**Next steps, in order:**
+1. **Ward:** run the contents of `supabase/migrations/008_minutes_editor_rules.sql` once in the Supabase SQL editor (expect "Success. No rows returned"). If it says a trigger/function "already exists", it already ran: check with `select count(*) from pg_trigger where tgname in ('minute_items_sync_titles','minute_items_type_change','minute_items_type_change_create','minute_items_check_risk','minute_items_guard_delete','meetings_check_issue');` → 6.
+2. Merge `claude/company-plan` into `main` (deploys Vergaderingen + meeting page).
+3. **Ward:** live test with a practice meeting: create a series from a type, a meeting, attendance, minutes (keyboard + paste), issue, next meeting ("Vorige keer", Voorbereiding).
+4. Start **Phase 6 – Action follow-up** (§6).
 
+**Still open, not blocking:**
+- Supabase: `drop table if exists rls_test;` (Phase 3 leftover), unless already done.
+- Supabase Auth: disable sign-up once all colleagues have an account (or at go-live with Microsoft 365, Phase 10b).
+- Login-mail rate limit on the free tier: request one link at a time; password login or custom SMTP if it keeps bothering (not planned; Microsoft 365 sign-in at go-live removes it).
+- Q15 (who owns the tool) before go-live.
 
-Phase 0–3 are complete and confirmed live. Phase 4 (Team) is built and builds clean, but **not yet tested live** — needs Ward:
+**Working rules learned so far (keep doing this):**
+- Every schema change = a numbered migration + a `supabase/tests/test_*.sql`; check the test fails when the rule is broken on purpose.
+- Ward applies migrations in the SQL editor by pasting the **file contents** (raw GitHub link), once; then merge to `main`. Never merge screens that need a migration before it is live.
+- No `.insert().select()` / `.update().select()` on rows the user can't see yet (RETURNING needs a SELECT policy): generate ids client-side.
+- Run `tests/ui/run.sh` before merging UI changes; it caught two real bugs in Phase 5.
+- Links inside nested routes: use `relative="path"` for "up one level".
 
-1. Once deployed, open a project you're admin of → **Team** tab. Try: add a member (name only is required), edit one, toggle their active status, and — once you've got a second real email to test with — try "Link login" (that person needs to have signed in at least once first, even without being added to a project yet, since signing in is what creates their `profiles` row).
-2. If anything errors, paste it and I'll dig in — same as always, but hopefully a quicker fix this time since Phase 3 already burned down most of the plausible RLS gotchas.
+## 9. Testing
 
-Small cleanup + decisions still open from Phase 3 (not blocking, but shouldn't be forgotten):
-
-3. Drop the diagnostic leftover on the live project: in the Supabase SQL Editor, `drop table if exists rls_test;`.
-4. The two-user/two-project RLS sanity check (create a second real login, confirm each user only sees their own project) — Phase 4's "Link login" test above doubles as part of this.
-5. In Supabase Auth settings: disable sign-up, and decide how magic-link should behave for a `project_members` row with no linked login yet (see BUILD_PLAN §3.3 — needs an actual decision, not just a toggle, since `project_members` rows can exist for people without logins).
-6. Keep an eye out for the `RETURNING`-requires-a-SELECT-policy pattern in later phases too — anywhere code does `.insert(...).select()` or `.update(...).select()` on a row the user might not yet have SELECT-visibility into.
-
-Then start **Phase 5 – Meetings and minutes**.
-
-Note for later, not blocking: local Postgres 16 **and** 17 are now installed on this machine (via Homebrew) purely as dev/test tools — not part of the app, nothing deploys from them. Useful for testing future migrations/RLS changes against the matching major version before they touch the live project (the live project is on PG 17.11).
+- **Database:** `supabase/tests/run.sh` starts a throwaway Postgres (16/17), applies the auth stub, all migrations, the seed and a pre-006 fixture, then runs every `supabase/tests/test_*.sql` (assertions as anon, a user without role, staff, company admin, project admin/editor). Nothing touches Supabase.
+- **UI (optional):** `tests/ui/run.sh` runs the app (vite) in Chromium against a local Postgres through a PostgREST stand-in, so RLS applies exactly as live. One-time setup in `tests/ui/README.md`. Current coverage: `test-company.cjs` (41 checks), `test-meetings.cjs` (37 checks).
+- **Live:** Ward tests each phase on the deployed app after the migration is applied and the branch is merged.
