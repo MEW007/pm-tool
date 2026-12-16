@@ -285,8 +285,10 @@ that use them, so they got their own file rather than being folded into 001/003)
 - [x] Contacten: Firma and Klant merged into one **Firma** field (Ward's request). Typing or picking a client name links the contact to that client (`client_id`, "klant" label); any other name stays free text. No DB change
 
 ### Phase 4c – Meeting types and topics (§3.9, §3.10)
-- [ ] Migration `007`: `meeting_types`, `meeting_type_topics`, `series_topics`, `meeting_series.meeting_type_id`, `minute_items.topic_no`, seed of the 7 types
-- [ ] Series created from a type copies its topics; topic numbers stable
+- [x] Migration `007_meeting_types_topics.sql`: `meeting_types`, `meeting_type_topics`, `series_topics`, `meeting_series.meeting_type_id`, `minute_items.topic_no`, seed of the 7 confirmed types (§3.10). Triggers: next free topic number when none given, topic numbers can never change, a series created from a type copies the type's **active** topics (later template changes don't touch existing series), a minute item's `topic_no` must exist in its meeting's series. RLS: templates read by staff, maintained by company admins; series topics read by project members, maintained by project admins; no delete policies (deactivate instead)
+- [x] `test_007_meeting_types.sql` (seed counts, stable numbers, copy on series creation, topic check on minute items, visibility per role); verified it fails when the copy rule is broken on purpose
+- [x] **Vergadertypes** screen (`/meeting-types`, Dutch): staff read, admins rename types and topics, deactivate/reactivate, add topics (next number) and add new types with an initial topic list. UI test extended (41 checks, no console errors)
+- [ ] Apply `007` live (Ward), then merge to `main` and check Vergadertypes live
 
 ### Phase 5 – Meetings and minutes
 - [ ] Meeting series management (from a meeting type)
@@ -388,15 +390,15 @@ built.
 | 2026-12-15 | 4b | Migration `006_company_basis.sql` + local DB test harness (`supabase/tests/run.sh`, verified to fail on a deliberately broken rule). Admin screens built (Klanten, Contacten, Gebruikers, project Instellingen, address-book picker in Team) and click-tested in Chromium against local Postgres via a PostgREST stand-in (27 checks as no-role user, company admin and staff). The existing pages keep the Vite starter styling (centred text) until Phase 8. **Needs Ward:** apply `006` live before this branch is merged to `main`, because the new screens read the new columns. |
 | 2026-12-15 | 10 | Login failed with "Failed to fetch": the free-tier Supabase project had been **paused since late October** (hostname no longer resolved; the weekly keep-alive failed every week from 2026-10-26 with curl exit 6). Ward restored the project in the dashboard; a manual keep-alive run confirmed it reachable again. Keep-alive fixed and merged to `main` (`76d4e0f`): **daily**, and a real database query (`/rest/v1/projects?select=id&limit=1` with the anon key) instead of only the auth settings endpoint; verified with a manual run. Then hit Supabase's built-in **e-mail rate limit** (a few login mails per hour) — live tests postponed until it resets. At go-live Microsoft 365 sign-in removes the mail dependency; until then a custom SMTP server (Authentication → SMTP Settings) would raise the limit. |
 | 2026-12-16 | 4b | Logins (magic link, two accounts) confirmed working by Ward. Magic links only work in the browser window where they were requested (PKCE) and expire after 1 hour. Migration `006` applied live (roles as designed). `claude/company-plan` merged to `main` and deployed. |
+| 2026-12-16 | 4c | Migration `007` (meeting types, numbered agenda topics, series copies, topic check on minute items) + tests + Vergadertypes admin screen. Built and tested locally; waiting for Ward to apply `007` live before merging to `main`. |
 ---
 
 ## 8. Resume here (next session)
 
-**Current work:** Phase 4b is built and tested locally on branch `claude/company-plan`. The Supabase project was restored on 2026-12-15 (it had paused); the daily keep-alive on `main` should prevent that now. Live testing waits for the login-mail rate limit to reset: request **one** magic link, and use the most recent mail. To finish 4b live (in this order):
-1. Phase 4 Team live test (below) on the current `main` deploy.
-2. Supabase SQL editor: run `supabase/migrations/006_company_basis.sql`, then `select email, company_role from profiles;` (your address must show `admin`).
-3. Merge `claude/company-plan` into `main` (deploys the new screens), then check Klanten, Contacten, Gebruikers and project Instellingen live.
-Then Phase 4c (meeting types and topics).
+**Current work:** Phase 4b is live. Phase 4c is built and tested locally on `claude/company-plan`. To finish it:
+1. Supabase SQL editor: run the contents of `supabase/migrations/007_meeting_types_topics.sql`, then `select code, name from meeting_types order by sort;` (7 rows: WV, PI, SV, OV, TM, DO, KO).
+2. Merge `claude/company-plan` into `main` (deploys Vergadertypes), then check it live.
+Then Phase 5 (meetings and minutes).
 
 **Waiting on Ward (Phase 4 live test, unchanged from before):**
 
