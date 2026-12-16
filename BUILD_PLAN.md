@@ -293,12 +293,16 @@ that use them, so they got their own file rather than being folded into 001/003)
 - [ ] Live check of Vergadertypes by Ward
 
 ### Phase 5 – Meetings and minutes
-- [ ] Meeting series management (from a meeting type)
-- [ ] Create meeting (auto number, copy attendees)
-- [ ] Attendance editor
-- [ ] **Preparation page**: open actions, previous minutes, project data
-- [ ] Minutes editor **per topic** with "Vorige keer", item types Info / Action / Decision / Risk (Risk only if `risks_enabled`), keyboard shortcuts, paste-and-split from OneNote
-- [ ] Issue minutes (lock) with validation: ≥1 attendee present, every action owner + due date
+- [x] Migration `008_minutes_editor_rules.sql`: item title edits sync to the linked action/risk; changing an item's type creates/removes its action/risk (refused once there is follow-up); risk items only where `risks_enabled`; editors may delete items of draft meetings (risks now cascade like actions; items with follow-up can't be deleted); issuing requires ≥1 attendee present and owner + due date on every action of the meeting, `issued_at`/`issued_by` stamped by the DB (cleared on reopen). Tested in `test_008_minutes_editor.sql` (verified to fail when a guard is removed)
+- [x] Meeting series management (`Vergaderingen` page): series per project with their meetings and status; project admins create a series from a meeting type (filtered on the project kind; code and subject prefilled, unique code suggested), with a fixed location and default attendees
+- [x] Create meeting (date, time, location prefilled from the series); number and attendees filled in by the existing triggers (attendees copied from the previous meeting and reset to Aanwezig, or the series defaults for the first meeting)
+- [x] Attendance editor (Aanwezig / Verontschuldigd / Afwezig / Enkel verdeling; add from team, remove)
+- [x] **Preparation page**: project and client, attendees, open actions (this series, toggle: whole project; overdue in red), previous meeting's minutes per topic
+- [x] Minutes editor **per agenda topic** with "Vorige keer"; item types Info / Actie / Beslissing / Risico (Risico only if `risks_enabled`); Actie shows owner, deadline, priority; optional explanation per item; keyboard: Enter = next/new item, Ctrl+1 Actie, Ctrl+2 Beslissing, Ctrl+3 Info, Ctrl+4 Risico; paste-and-split from OneNote (`src/lib/pasteSplit.ts`, preview with topic choice per block); series without topics (older WPM) show one "Notulen" list
+- [x] Issue minutes (lock) with the DB validation shown in Dutch; project admins can put issued minutes back to Concept
+- [x] UI test (local Postgres + PostgREST stand-in, Chromium): 37 checks for phase 5, stable over 3 fresh runs; earlier 41 checks still pass. Found and fixed: "← Vergaderingen" went to the dashboard (relative link), status message shown before the page reloaded
+- Note: an item number freed by deleting an item in a **draft** meeting is reused by the next item (numbering continues from the highest existing item). Issued minutes can't change, so published references never change.
+- [ ] Apply `008` live (Ward), merge to `main`, live test by Ward
 
 ### Phase 6 – Action follow-up
 - [ ] "Review of open actions" section in a follow-up meeting
@@ -393,14 +397,15 @@ built.
 | 2026-12-15 | 10 | Login failed with "Failed to fetch": the free-tier Supabase project had been **paused since late October** (hostname no longer resolved; the weekly keep-alive failed every week from 2026-10-26 with curl exit 6). Ward restored the project in the dashboard; a manual keep-alive run confirmed it reachable again. Keep-alive fixed and merged to `main` (`76d4e0f`): **daily**, and a real database query (`/rest/v1/projects?select=id&limit=1` with the anon key) instead of only the auth settings endpoint; verified with a manual run. Then hit Supabase's built-in **e-mail rate limit** (a few login mails per hour) — live tests postponed until it resets. At go-live Microsoft 365 sign-in removes the mail dependency; until then a custom SMTP server (Authentication → SMTP Settings) would raise the limit. |
 | 2026-12-16 | 4b | Logins (magic link, two accounts) confirmed working by Ward. Magic links only work in the browser window where they were requested (PKCE) and expire after 1 hour. Migration `006` applied live (roles as designed). `claude/company-plan` merged to `main` and deployed. |
 | 2026-12-16 | 4c | Migration `007` (meeting types, numbered agenda topics, series copies, topic check on minute items) + tests + Vergadertypes admin screen. Built and tested locally; waiting for Ward to apply `007` live before merging to `main`. |
+| 2026-12-16 | 5 | Phase 5 built: migration `008` (minutes editor rules) + tests, Vergaderingen page (series from meeting types, meetings), meeting page with preparation, attendance, minutes per agenda topic ("Vorige keer", keyboard flow, paste-and-split), issue/reopen. UI-tested in Chromium against local Postgres (37 checks). Waiting for Ward to apply `008` live. |
 ---
 
 ## 8. Resume here (next session)
 
-**Current work:** Phase 4b is live. Phase 4c is built and tested locally on `claude/company-plan`. To finish it:
-1. Supabase SQL editor: run the contents of `supabase/migrations/007_meeting_types_topics.sql`, then `select code, name from meeting_types order by sort;` (7 rows: WV, PI, SV, OV, TM, DO, KO).
-2. Merge `claude/company-plan` into `main` (deploys Vergadertypes), then check it live.
-Then Phase 5 (meetings and minutes).
+**Current work:** Phases 4b and 4c are live. Phase 5 is built and tested locally on `claude/company-plan`. To finish it:
+1. Supabase SQL editor: run the contents of `supabase/migrations/008_minutes_editor_rules.sql` (once).
+2. Merge `claude/company-plan` into `main` (deploys Vergaderingen and the meeting page), then Ward tests a real meeting live.
+Then Phase 6 (action follow-up in the meeting: "Review of open actions", updates per meeting, Mijn acties).
 
 **Waiting on Ward (Phase 4 live test, unchanged from before):**
 
