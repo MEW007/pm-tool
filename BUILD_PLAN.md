@@ -5,7 +5,7 @@ From 04/01/2027 it is extended for use in an electrical installation company: te
 
 - **Owner:** Ward Mertens
 - **Started:** 2026-10-06
-- **Status (2026-12-16):** Phases 0–4c live. Phase 5 (meetings and minutes) built and tested locally, waiting for migration `008` live and Ward's live test. Next: Phase 6 (action follow-up).
+- **Status (2026-12-16):** Phases 0–5 live (Phase 5 waiting for Ward's live test). Next: Phase 6 (action follow-up).
 
 ---
 
@@ -301,7 +301,8 @@ that use them, so they got their own file rather than being folded into 001/003)
 - [x] Issue minutes (lock) with the DB validation shown in Dutch; project admins can put issued minutes back to Concept
 - [x] UI test (local Postgres + PostgREST stand-in, Chromium): 37 checks for phase 5, stable over 3 fresh runs; earlier 41 checks still pass. Found and fixed: "← Vergaderingen" went to the dashboard (relative link), status message shown before the page reloaded
 - Note: an item number freed by deleting an item in a **draft** meeting is reused by the next item (numbering continues from the highest existing item). Issued minutes can't change, so published references never change.
-- [ ] Apply `008` live (Ward), merge to `main`, live test by Ward
+- [x] `008` applied live by Ward (2026-12-16, "Success. No rows returned"); merged to `main` (`b7850f0`), first deploy through the test gate: tests → build → deploy all green
+- [ ] Live test by Ward with a practice meeting
 
 ### Phase 6 – Action follow-up
 The core rule of §3.5, built on the meeting page of Phase 5 and the existing `action_updates` table + `action_updates_apply()` trigger.
@@ -404,13 +405,12 @@ built.
 
 ## 8. Resume here (next session)
 
-**Where things stand (2026-12-16):** everything up to Phase 4c is live on `main`. Phase 5 (meetings and minutes) is built and tested locally on branch `claude/company-plan` (37 UI checks, all DB tests green).
+**Where things stand (2026-12-16):** everything up to Phase 5 is live on `main` (deploys now run the tests first).
 
 **Next steps, in order:**
-1. **Ward:** run the contents of `supabase/migrations/008_minutes_editor_rules.sql` once in the Supabase SQL editor (expect "Success. No rows returned"). If it says a trigger/function "already exists", it already ran: check with `select count(*) from pg_trigger where tgname in ('minute_items_sync_titles','minute_items_type_change','minute_items_type_change_create','minute_items_check_risk','minute_items_guard_delete','meetings_check_issue');` → 6.
-2. Merge `claude/company-plan` into `main` (deploys Vergaderingen + meeting page).
-3. **Ward:** live test with a practice meeting: create a series from a type, a meeting, attendance, minutes (keyboard + paste), issue, next meeting ("Vorige keer", Voorbereiding).
-4. Start **Phase 6 – Action follow-up** (§6).
+1. **Ward:** live test with a practice meeting: create a series from a type, a meeting, attendance, minutes (keyboard + paste), issue, next meeting ("Vorige keer", Voorbereiding).
+2. Fix whatever the live test turns up.
+3. Start **Phase 6 – Action follow-up** (§6).
 
 **Still open, not blocking:**
 - Supabase: `drop table if exists rls_test;` (Phase 3 leftover), unless already done.
