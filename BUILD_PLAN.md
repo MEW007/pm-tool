@@ -281,7 +281,8 @@ that use them, so they got their own file rather than being folded into 001/003)
 - [x] UI tested in Chromium against the real migrations: local Postgres 16 + a small PostgREST stand-in (supabase-js calls → SQL as role `authenticated` with the user's id, so RLS applies) + `vite` dev server, as a user without role, a company admin and staff — 27 checks, no console errors. Not yet tested against the live Supabase project
 - [x] Applied live by Ward (2026-12-16): `select email, company_role from profiles` → main account `admin`, other accounts `staff`, as designed
 - [x] Merged to `main` and deployed (`c4000cf`)
-- [ ] Live check of the new screens (Klanten, Contacten, Gebruikers, project Instellingen) by Ward
+- [x] Live check of the new screens by Ward (2026-12-16): all working
+- [x] Contacten: Firma and Klant merged into one **Firma** field (Ward's request). Typing or picking a client name links the contact to that client (`client_id`, "klant" label); any other name stays free text. No DB change
 
 ### Phase 4c – Meeting types and topics (§3.9, §3.10)
 - [ ] Migration `007`: `meeting_types`, `meeting_type_topics`, `series_topics`, `meeting_series.meeting_type_id`, `minute_items.topic_no`, seed of the 7 types
