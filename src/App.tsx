@@ -7,6 +7,7 @@ import { supabase } from './lib/supabase'
 import Clients from './pages/Clients'
 import Contacts from './pages/Contacts'
 import Login from './pages/Login'
+import MeetingTypes from './pages/MeetingTypes'
 import ProjectSelect from './pages/ProjectSelect'
 import ProjectSettings from './pages/ProjectSettings'
 import ProjectShell from './pages/ProjectShell'
@@ -76,6 +77,7 @@ export default function App() {
             ['/clients', <Clients />],
             ['/contacts', <Contacts />],
             ['/users', <Users />],
+            ['/meeting-types', <MeetingTypes />],
           ].map(([path, page]) => (
             <Route
               key={path as string}

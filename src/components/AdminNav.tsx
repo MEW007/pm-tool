@@ -18,6 +18,9 @@ export default function AdminNav() {
       <NavLink to="/contacts" style={linkStyle}>
         Contacten
       </NavLink>
+      <NavLink to="/meeting-types" style={linkStyle}>
+        Vergadertypes
+      </NavLink>
       {isCompanyAdmin && (
         <NavLink to="/users" style={linkStyle}>
           Gebruikers
