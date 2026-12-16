@@ -2,11 +2,16 @@ import type { ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import ComingSoon from './components/ComingSoon'
 import { AuthProvider, useAuth } from './lib/AuthContext'
+import { CompanyProvider } from './lib/CompanyContext'
 import { supabase } from './lib/supabase'
+import Clients from './pages/Clients'
+import Contacts from './pages/Contacts'
 import Login from './pages/Login'
 import ProjectSelect from './pages/ProjectSelect'
+import ProjectSettings from './pages/ProjectSettings'
 import ProjectShell from './pages/ProjectShell'
 import Team from './pages/Team'
+import Users from './pages/Users'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { session, loading } = useAuth()
@@ -37,6 +42,7 @@ export default function App() {
   return (
     <HashRouter>
       <AuthProvider>
+        <CompanyProvider>
         <Routes>
           <Route path="/login" element={<LoginRoute />} />
           <Route
@@ -64,10 +70,27 @@ export default function App() {
             <Route path="decisions" element={<ComingSoon title="Decisions" phase="Phase 7" />} />
             <Route path="risks" element={<ComingSoon title="Risks" phase="Phase 7" />} />
             <Route path="team" element={<Team />} />
-            <Route path="settings" element={<ComingSoon title="Settings" phase="a later phase" />} />
+            <Route path="settings" element={<ProjectSettings />} />
           </Route>
+          {[
+            ['/clients', <Clients />],
+            ['/contacts', <Contacts />],
+            ['/users', <Users />],
+          ].map(([path, page]) => (
+            <Route
+              key={path as string}
+              path={path as string}
+              element={
+                <RequireAuth>
+                  <SignOutButton />
+                  {page}
+                </RequireAuth>
+              }
+            />
+          ))}
           <Route path="*" element={<Navigate to="/projects" replace />} />
         </Routes>
+        </CompanyProvider>
       </AuthProvider>
     </HashRouter>
   )

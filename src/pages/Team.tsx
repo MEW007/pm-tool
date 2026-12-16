@@ -113,6 +113,14 @@ export default function Team() {
   )
 }
 
+type ContactOption = {
+  id: string
+  full_name: string
+  company: string | null
+  function: string | null
+  email: string | null
+}
+
 function AddForm({
   projectId,
   onDone,
@@ -126,14 +134,37 @@ function AddForm({
   const [email, setEmail] = useState('')
   const [role, setRole] = useState('')
   const [company, setCompany] = useState('')
+  const [contactId, setContactId] = useState('')
+  const [contacts, setContacts] = useState<ContactOption[]>([])
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+
+  // Company address book (migration 006); empty for users without a company role.
+  useEffect(() => {
+    supabase
+      .from('contacts')
+      .select('id, full_name, company, function, email')
+      .eq('is_active', true)
+      .order('full_name')
+      .then(({ data }) => setContacts(data ?? []))
+  }, [])
+
+  function pickContact(id: string) {
+    setContactId(id)
+    const c = contacts.find((x) => x.id === id)
+    if (!c) return
+    setName(c.full_name)
+    setEmail(c.email ?? '')
+    setRole(c.function ?? '')
+    setCompany(c.company ?? '')
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setSaving(true)
     const { error } = await supabase.from('project_members').insert({
       project_id: projectId,
+      contact_id: contactId || null,
       name,
       email: email || null,
       role: role || null,
@@ -151,6 +182,24 @@ function AddForm({
     <form onSubmit={handleSubmit} style={{ marginTop: '1rem', maxWidth: 400 }}>
       <h2>Add team member</h2>
       {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      {contacts.length > 0 && (
+        <>
+          <label>
+            Kies uit adresboek (optioneel)
+            <br />
+            <select value={contactId} onChange={(e) => pickContact(e.target.value)} style={{ width: '100%' }}>
+              <option value="">— nieuwe persoon —</option>
+              {contacts.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.full_name}
+                  {c.company ? ` (${c.company})` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <br />
+        </>
+      )}
       <label>
         Name
         <br />
