@@ -399,6 +399,7 @@ built.
 | 2026-12-16 | 4c | Migration `007` (meeting types, numbered agenda topics, series copies, topic check on minute items) + tests + Vergadertypes admin screen. Built and tested locally; waiting for Ward to apply `007` live before merging to `main`. |
 | 2026-12-16 | 5 | Phase 5 built: migration `008` (minutes editor rules) + tests, Vergaderingen page (series from meeting types, meetings), meeting page with preparation, attendance, minutes per agenda topic ("Vorige keer", keyboard flow, paste-and-split), issue/reopen. UI-tested in Chromium against local Postgres (37 checks). Waiting for Ward to apply `008` live. |
 | 2026-12-16 | - | Plan updated: status, Phase 4/4c live checks ticked, Phase 6 detailed (migration `009` rules, follow-up section on the meeting page, decisions on actions, status-as-of-meeting, Acties page with timeline, Mijn acties), Phase 8 findings, repository structure, new §8 and §9 (testing). UI tests moved from a temporary folder into `tests/ui/` with `run.sh` and README. |
+| 2026-12-16 | 10 | GitHub Actions: `tests.yml` (database + Chromium UI tests on every branch push / PR); `deploy.yml` now deploys only after the tests pass (takes effect on `main` with the next merge). First run green in ~1 minute. |
 ---
 
 ## 8. Resume here (next session)
@@ -421,11 +422,12 @@ built.
 - Every schema change = a numbered migration + a `supabase/tests/test_*.sql`; check the test fails when the rule is broken on purpose.
 - Ward applies migrations in the SQL editor by pasting the **file contents** (raw GitHub link), once; then merge to `main`. Never merge screens that need a migration before it is live.
 - No `.insert().select()` / `.update().select()` on rows the user can't see yet (RETURNING needs a SELECT policy): generate ids client-side.
-- Run `tests/ui/run.sh` before merging UI changes; it caught two real bugs in Phase 5.
+- Check the **Tests** run on GitHub is green before merging (it runs both test sets); locally `tests/ui/run.sh` gives the same result. The UI tests caught two real bugs in Phase 5.
 - Links inside nested routes: use `relative="path"` for "up one level".
 
 ## 9. Testing
 
 - **Database:** `supabase/tests/run.sh` starts a throwaway Postgres (16/17), applies the auth stub, all migrations, the seed and a pre-006 fixture, then runs every `supabase/tests/test_*.sql` (assertions as anon, a user without role, staff, company admin, project admin/editor). Nothing touches Supabase.
 - **UI (optional):** `tests/ui/run.sh` runs the app (vite) in Chromium against a local Postgres through a PostgREST stand-in, so RLS applies exactly as live. One-time setup in `tests/ui/README.md`. Current coverage: `test-company.cjs` (41 checks), `test-meetings.cjs` (37 checks).
+- **Automatic (GitHub Actions, `.github/workflows/tests.yml`):** both test sets run on every push to a branch and on pull requests (≈1 minute, local Postgres in the runner, never the live project); screenshots are uploaded when the UI tests fail. `deploy.yml` calls the same tests first, so `main` is only deployed when they pass. First run 2026-12-16: all green.
 - **Live:** Ward tests each phase on the deployed app after the migration is applied and the branch is merged.
