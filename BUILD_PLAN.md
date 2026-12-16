@@ -288,7 +288,9 @@ that use them, so they got their own file rather than being folded into 001/003)
 - [x] Migration `007_meeting_types_topics.sql`: `meeting_types`, `meeting_type_topics`, `series_topics`, `meeting_series.meeting_type_id`, `minute_items.topic_no`, seed of the 7 confirmed types (§3.10). Triggers: next free topic number when none given, topic numbers can never change, a series created from a type copies the type's **active** topics (later template changes don't touch existing series), a minute item's `topic_no` must exist in its meeting's series. RLS: templates read by staff, maintained by company admins; series topics read by project members, maintained by project admins; no delete policies (deactivate instead)
 - [x] `test_007_meeting_types.sql` (seed counts, stable numbers, copy on series creation, topic check on minute items, visibility per role); verified it fails when the copy rule is broken on purpose
 - [x] **Vergadertypes** screen (`/meeting-types`, Dutch): staff read, admins rename types and topics, deactivate/reactivate, add topics (next number) and add new types with an initial topic list. UI test extended (41 checks, no console errors)
-- [ ] Apply `007` live (Ward), then merge to `main` and check Vergadertypes live
+- [x] `007` applied live by Ward (2026-12-16); verified: 7 types, 46 topics, `minute_items.topic_no`, 6 triggers, 9 policies (a second run correctly stopped at "relation already exists")
+- [x] Merged to `main` and deployed
+- [ ] Live check of Vergadertypes by Ward
 
 ### Phase 5 – Meetings and minutes
 - [ ] Meeting series management (from a meeting type)
