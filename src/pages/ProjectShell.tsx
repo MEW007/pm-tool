@@ -29,7 +29,7 @@ function Shell() {
           Vergaderingen
         </NavLink>
         <NavLink to="actions" style={linkStyle}>
-          Actions
+          Acties
         </NavLink>
         <NavLink to="decisions" style={linkStyle}>
           Decisions

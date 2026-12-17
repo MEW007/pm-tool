@@ -12,6 +12,9 @@ export default function AdminNav() {
       <NavLink to="/projects" style={linkStyle} end>
         Projecten
       </NavLink>
+      <NavLink to="/my-actions" style={linkStyle}>
+        Mijn acties
+      </NavLink>
       <NavLink to="/clients" style={linkStyle}>
         Klanten
       </NavLink>

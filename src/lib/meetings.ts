@@ -68,6 +68,7 @@ export type Item = {
   title: string
   body: string | null
   topic_no: number | null
+  related_action_id: string | null
 }
 
 export type Member = {
@@ -115,5 +116,42 @@ export function minutesError(message: string): string {
   if (message.includes('does not exist in this meeting')) return 'Dit agendapunt bestaat niet in deze reeks.'
   if (message.includes('row-level security')) return 'Je hebt geen rechten voor deze actie (of de notulen zijn al uitgegeven).'
   if (message.includes('meeting_series_project_id_code_key')) return 'Deze code bestaat al in dit project.'
+  if (message.includes('Moving the due date requires a reason')) return 'Geef een reden om de deadline te verschuiven.'
+  if (message.includes('Closing an action requires a comment')) return 'Geef de afsluitende actie of beslissing op.'
+  if (message.includes('Reopening an action requires a comment')) return 'Geef een reden om de actie te heropenen.'
+  if (message.includes('already closed; reopen it first')) return 'Deze actie is al afgesloten; heropen ze eerst.'
+  if (message.includes('Follow-up can only be recorded in a draft meeting'))
+    return 'Opvolging kan enkel in een vergadering die nog in concept staat.'
+  if (message.includes('The meeting belongs to another project')) return 'Deze vergadering hoort bij een ander project.'
+  if (message.includes('status through a follow-up update')) return 'Wijzig de status via "Opvolgen".'
+  if (message.includes('agreed in issued minutes'))
+    return 'Deze deadline werd afgesproken in uitgegeven notulen; verschuif ze via "Opvolgen" met een reden.'
+  if (message.includes('related action belongs to another project')) return 'Die actie hoort bij een ander project.'
   return message
+}
+
+export type ActionUpdate = {
+  id: string
+  action_id: string
+  meeting_id: string | null
+  comment: string | null
+  status_before: string | null
+  status_after: string
+  due_before: string | null
+  due_after: string | null
+  created_at: string
+}
+
+export const OPEN_STATUSES = ['open', 'in_progress']
+export const isOpenStatus = (s: string) => OPEN_STATUSES.includes(s)
+export const isOverdue = (a: { status: string; due_date: string | null }) =>
+  isOpenStatus(a.status) && !!a.due_date && a.due_date < today()
+
+/** One line describing what an update changed, e.g. "Open → In uitvoering · deadline 15/01/2027 → 29/01/2027". */
+export function describeUpdate(u: Pick<ActionUpdate, 'status_before' | 'status_after' | 'due_before' | 'due_after'>): string {
+  const parts: string[] = []
+  if (u.status_before !== u.status_after)
+    parts.push(`${ACTION_STATUS_LABEL[u.status_before ?? ''] ?? u.status_before ?? '?'} → ${ACTION_STATUS_LABEL[u.status_after] ?? u.status_after}`)
+  if (u.due_after && u.due_after !== u.due_before) parts.push(`deadline ${fmtDate(u.due_before) || '—'} → ${fmtDate(u.due_after)}`)
+  return parts.join(' · ') || 'opmerking'
 }

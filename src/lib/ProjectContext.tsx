@@ -15,6 +15,7 @@ export type Project = {
 }
 
 type Membership = {
+  id: string
   access_level: 'admin' | 'editor' | null
 }
 
@@ -48,7 +49,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
         .single(),
       supabase
         .from('project_members')
-        .select('access_level')
+        .select('id, access_level')
         .eq('project_id', projectId)
         .eq('profile_id', session.user.id)
         .maybeSingle(),

@@ -124,4 +124,29 @@ do $$ declare ok boolean := false; begin
   assert ok, 'decision cannot refer to an action of another project';
 end $$;
 
+-- 7. The owner may report outside a meeting, without editor rights ---------------
+-- Olga joins P2 as a member without editor rights.
+insert into project_members (project_id, profile_id, name)
+  values ('00000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000003', 'Olga Observer');
+set app.uid = 'aaaaaaaa-0000-0000-0000-000000000003';
+set role authenticated;
+do $$ declare ok boolean := false; begin
+  begin insert into action_updates (action_id, comment, status_after) select action_id, 'niet van mij', 'in_progress' from a9;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'a member who is not the owner cannot record follow-up';
+end $$;
+reset role;
+update actions set owner_member_id = (select id from project_members where profile_id = 'aaaaaaaa-0000-0000-0000-000000000003')
+  where id = (select action_id from a9);
+set role authenticated;
+insert into action_updates (action_id, comment, status_after) select action_id, 'bestelling geplaatst', 'in_progress' from a9;
+do $$ declare ok boolean := false; begin
+  assert (select count(*) from action_updates where comment = 'bestelling geplaatst') = 1, 'owner records follow-up outside a meeting';
+  begin insert into action_updates (action_id, meeting_id, comment, status_after)
+    select action_id, '99999999-0000-0000-0000-000000000002', 'in de vergadering', 'in_progress' from a9;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'only editors record follow-up in a meeting';
+end $$;
+reset role;
+
 select 'test_009_action_followup: all assertions passed' as result;

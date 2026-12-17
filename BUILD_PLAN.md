@@ -5,7 +5,7 @@ From 04/01/2027 it is extended for use in an electrical installation company: te
 
 - **Owner:** Ward Mertens
 - **Started:** 2026-10-06
-- **Status (2026-12-17):** Phases 0–5 live and tested by Ward. Next: Phase 6 (action follow-up).
+- **Status (2026-12-17):** Phases 0–5 live and tested by Ward. Phase 6 (action follow-up) built and tested locally; waiting for migration `009` live, merge to `main` and Ward's live test.
 
 ---
 
@@ -306,13 +306,14 @@ that use them, so they got their own file rather than being folded into 001/003)
 
 ### Phase 6 – Action follow-up
 The core rule of §3.5, built on the meeting page of Phase 5 and the existing `action_updates` table + `action_updates_apply()` trigger.
-- [ ] Migration `009`: DB rules on `action_updates` — `status_before`/`due_before` filled from the action by a trigger (not trusted from the client); closing (`done`/`cancelled`) requires a comment (closing action or decision); a changed existing due date requires a comment (reason); updates on a closed action only to reopen it (also with a comment). Tests in `test_009_*.sql`
-- [ ] Meeting page: section **"Opvolging open acties"** — the open actions of this series (toggle: whole project), plus the actions already updated in this meeting. Per action: comment, new status, new deadline (reason required), close (closing comment required). Each update is stored with this `meeting_id`; overdue in red
-- [ ] **Decision on an existing action**: a Beslissing item can reference an action (`related_action_id`); optionally close the action with that decision as closing comment
-- [ ] Issued minutes show each action's status **as recorded in that meeting** (from `action_updates` / `v_action_timeline`), never today's status
-- [ ] Project page **Acties**: list with filters (owner, status, overdue, series, period) and search; per action its **timeline** (raised in WV-03, updated in WV-04, closed in WV-06); updates outside a meeting (`meeting_id` null) shown as "buiten vergadering"
-- [ ] **Mijn acties** across all projects (actions whose owner is a `project_members` row linked to the logged-in profile), linked from the project overview; overdue first
-- [ ] UI tests extended (`tests/ui/test-actions.cjs`)
+- [x] Migration `009`: DB rules on `action_updates` — `status_before`/`due_before` filled from the action by a trigger (not trusted from the client); closing (`done`/`cancelled`) requires a comment (closing action or decision); a changed existing due date requires a comment (reason); updates on a closed action only to reopen it (also with a comment). Also: status and close fields of an action change only through an update; the due date of an action from issued minutes only through an update; a decision only refers to an action of the same project; **the owner of an action may record follow-up on it outside a meeting, also without editor rights** (for Mijn acties). Tests in `test_009_action_followup.sql`
+- [x] Meeting page: section **"Opvolging open acties"** — the open actions of this series (toggle: whole project), plus the actions already updated in this meeting. Per action: comment, new status, new deadline (reason required), close (closing comment required). Each update is stored with this `meeting_id`; overdue in red
+- [x] **Decision on an existing action**: a Beslissing item can reference an action (`related_action_id`); optionally close the action with that decision as closing comment
+- [x] Issued minutes show each action's status **as recorded in that meeting** (from `action_updates` / `v_action_timeline`), never today's status (today's status is shown next to it as "(nu: …)" when it differs)
+- [x] Project page **Acties**: list with filters (owner, status incl. *Te laat*, series; a period filter was left out for now) and search; per action its **timeline** (raised in WV-03, updated in WV-04, closed in WV-06); updates outside a meeting (`meeting_id` null) shown as "buiten vergadering"
+- [x] **Mijn acties** across all projects (actions whose owner is a `project_members` row linked to the logged-in profile), linked from the top navigation; earliest deadline first, so overdue actions come first; grouped per project
+- [x] UI tests extended (`tests/ui/test-actions.cjs`, 35 checks)
+- [ ] Apply `009` live (Ward), merge to `main`, live test (Ward)
 
 ### Phase 7 – Risks and decisions
 - [ ] Risk register only for projects with `risks_enabled`
@@ -402,6 +403,7 @@ built.
 | 2026-12-16 | - | Plan updated: status, Phase 4/4c live checks ticked, Phase 6 detailed (migration `009` rules, follow-up section on the meeting page, decisions on actions, status-as-of-meeting, Acties page with timeline, Mijn acties), Phase 8 findings, repository structure, new §8 and §9 (testing). UI tests moved from a temporary folder into `tests/ui/` with `run.sh` and README. |
 | 2026-12-16 | 10 | GitHub Actions: `tests.yml` (database + Chromium UI tests on every branch push / PR); `deploy.yml` now deploys only after the tests pass (takes effect on `main` with the next merge). First run green in ~1 minute. |
 | 2026-12-17 | 5 | Ward's live test of Phase 5 with a practice meeting: done, no issues reported. **Phase 5 complete.** |
+| 2026-12-17 | 6 | Migration `009` (follow-up rules + owners may report on their own actions) with `test_009`. Meeting page: "Opvolging open acties" (series / whole project, follow-up per action stored with the meeting, timeline), decisions linked to an action and "Actie afsluiten met deze beslissing", status at issue in issued minutes. New pages **Acties** (filters, search, timeline, follow-up outside a meeting) and **Mijn acties**. UI test `test-actions.cjs` (35 checks); all database and UI tests pass. |
 ---
 
 ## 8. Resume here (next session)
@@ -409,7 +411,7 @@ built.
 **Where things stand (2026-12-16):** everything up to Phase 5 is live on `main` (deploys now run the tests first).
 
 **Next steps, in order:**
-1. Start **Phase 6 – Action follow-up** (§6): migration `009` + tests first, then the follow-up section on the meeting page, Acties page, Mijn acties.
+1. **Phase 6 live**: Ward runs `supabase/migrations/009_action_followup_rules.sql` once in the Supabase SQL editor (raw file contents), then merge `claude/company-plan` into `main`, then Ward's live test (see the Phase 6 test steps in the chat of 2026-12-17).
 
 **Still open, not blocking:**
 - Supabase: `drop table if exists rls_test;` (Phase 3 leftover), unless already done.

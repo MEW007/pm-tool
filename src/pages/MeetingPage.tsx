@@ -4,7 +4,10 @@ import { KIND_LABEL } from '../lib/labels'
 import {
   ACTION_STATUS_LABEL,
   ATTENDANCE_LABEL,
+  describeUpdate,
   fmtDate,
+  isOpenStatus,
+  isOverdue,
   ITEM_LABEL,
   ITEM_SHORTCUT,
   meetingLabel,
@@ -12,6 +15,7 @@ import {
   PRIORITY_LABEL,
   STATUS_LABEL,
   type ActionRow,
+  type ActionUpdate,
   type Attendance,
   type Item,
   type ItemType,
@@ -20,6 +24,7 @@ import {
   type Series,
   type Topic,
 } from '../lib/meetings'
+import { ActionTimeline, FollowUpForm } from '../components/FollowUp'
 import { blockItems, splitBlocks, type PasteBlock } from '../lib/pasteSplit'
 import { useProject } from '../lib/ProjectContext'
 import { supabase } from '../lib/supabase'
@@ -47,6 +52,15 @@ type Data = {
   prevItems: Item[]
   openActions: OpenAction[]
   seriesActionIds: Set<string>
+  /** every action of the project (for follow-up and decisions) */
+  projectActions: ActionRow[]
+  /** origin minute item id -> meeting id */
+  originMeeting: Record<string, string>
+  seriesMeetingIds: Set<string>
+  /** follow-up recorded in this meeting */
+  updatesHere: ActionUpdate[]
+  /** status history of the actions raised in this meeting */
+  raisedUpdates: Pick<ActionUpdate, 'action_id' | 'status_after' | 'created_at'>[]
   clientName: string | null
 }
 
@@ -76,7 +90,7 @@ export default function MeetingPage() {
       return
     }
     const meeting = m.data as Meeting
-    const [s, t, it, mem, att, prev, sm, oa] = await Promise.all([
+    const [s, t, it, mem, att, prev, sm, oa, pa, uh] = await Promise.all([
       supabase
         .from('meeting_series')
         .select('id, project_id, code, subject, default_location, is_active, meeting_type_id')
@@ -85,7 +99,7 @@ export default function MeetingPage() {
       supabase.from('series_topics').select('series_id, topic_no, name, sort, is_active').eq('series_id', meeting.series_id).order('sort'),
       supabase
         .from('minute_items')
-        .select('id, meeting_id, item_no, ref, type, title, body, topic_no')
+        .select('id, meeting_id, item_no, ref, type, title, body, topic_no, related_action_id')
         .eq('meeting_id', meeting.id)
         .order('item_no'),
       supabase.from('project_members').select('id, name, company, role, is_active, profile_id').eq('project_id', project.id).order('name'),
@@ -103,7 +117,18 @@ export default function MeetingPage() {
         .select('id, origin_item_id, ref, title, owner_name, due_date, status, is_overdue')
         .eq('project_id', project.id)
         .order('due_date', { ascending: true, nullsFirst: false }),
+      supabase
+        .from('actions')
+        .select('id, origin_item_id, ref, title, owner_member_id, due_date, priority, status')
+        .eq('project_id', project.id)
+        .order('due_date', { ascending: true, nullsFirst: false }),
+      supabase
+        .from('action_updates')
+        .select('id, action_id, meeting_id, comment, status_before, status_after, due_before, due_after, created_at')
+        .eq('meeting_id', meeting.id)
+        .order('created_at'),
     ])
+    const projectActions = (pa.data as ActionRow[]) ?? []
     const items = (it.data as Item[]) ?? []
     const prevMeeting = ((prev.data as Meeting[]) ?? [])[0] ?? null
     const openActions = (oa.data as OpenAction[]) ?? []
@@ -117,23 +142,25 @@ export default function MeetingPage() {
       prevMeeting
         ? supabase
             .from('minute_items')
-            .select('id, meeting_id, item_no, ref, type, title, body, topic_no')
+            .select('id, meeting_id, item_no, ref, type, title, body, topic_no, related_action_id')
             .eq('meeting_id', prevMeeting.id)
             .order('item_no')
         : Promise.resolve({ data: [] }),
-      openActions.length
-        ? supabase.from('minute_items').select('id, meeting_id').in('id', openActions.map((a) => a.origin_item_id))
+      projectActions.length
+        ? supabase.from('minute_items').select('id, meeting_id').in('id', projectActions.map((a) => a.origin_item_id))
         : Promise.resolve({ data: [] }),
       project.client_id
         ? supabase.from('clients').select('name').eq('id', project.client_id).maybeSingle()
         : Promise.resolve({ data: null }),
     ])
+    const raisedIds = ((ac.data as ActionRow[]) ?? []).map((a) => a.id)
+    const ru = raisedIds.length
+      ? await supabase.from('action_updates').select('action_id, status_after, created_at').in('action_id', raisedIds).order('created_at')
+      : { data: [] }
     const seriesMeetingIds = new Set(((sm.data as { id: string }[]) ?? []).map((x) => x.id))
-    const seriesActionIds = new Set(
-      ((origins.data as { id: string; meeting_id: string }[]) ?? [])
-        .filter((o) => seriesMeetingIds.has(o.meeting_id))
-        .map((o) => o.id),
-    )
+    const originMeeting: Record<string, string> = {}
+    for (const o of (origins.data as { id: string; meeting_id: string }[]) ?? []) originMeeting[o.id] = o.meeting_id
+    const seriesActionIds = new Set(Object.keys(originMeeting).filter((id) => seriesMeetingIds.has(originMeeting[id])))
     setData({
       meeting,
       series: s.data as Series,
@@ -146,6 +173,11 @@ export default function MeetingPage() {
       prevItems: (pi.data as Item[]) ?? [],
       openActions,
       seriesActionIds,
+      projectActions,
+      originMeeting,
+      seriesMeetingIds,
+      updatesHere: (uh.data as ActionUpdate[]) ?? [],
+      raisedUpdates: (ru.data as Data['raisedUpdates']) ?? [],
       clientName: (cl.data as { name: string } | null)?.name ?? null,
     })
   }, [project, meetingId])
@@ -214,6 +246,7 @@ export default function MeetingPage() {
       ) : (
         <>
           <AttendanceEditor data={data} readOnly={readOnly} onChanged={load} onError={setError} />
+          <FollowUpSection data={data} readOnly={readOnly} onChanged={load} />
           <MinutesEditor data={data} readOnly={readOnly} risksEnabled={project.risks_enabled} onChanged={load} onError={setError} />
         </>
       )}
@@ -435,6 +468,80 @@ function AttendanceEditor({
   )
 }
 
+/* ---------- Opvolging open acties ---------- */
+
+function FollowUpSection({ data, readOnly, onChanged }: { data: Data; readOnly: boolean; onChanged: () => void }) {
+  const [wholeProject, setWholeProject] = useState(false)
+  const [open, setOpen] = useState<string | null>(null)
+  const [history, setHistory] = useState<string | null>(null)
+  const ownerName = (id: string | null) => data.members.find((m) => m.id === id)?.name ?? '—'
+  const raisedHere = (a: ActionRow) => data.originMeeting[a.origin_item_id] === data.meeting.id
+  const updatedHere = new Set(data.updatesHere.map((u) => u.action_id))
+  const list = data.projectActions.filter(
+    (a) =>
+      !raisedHere(a) &&
+      (updatedHere.has(a.id) ||
+        (!readOnly && isOpenStatus(a.status) && (wholeProject || data.seriesMeetingIds.has(data.originMeeting[a.origin_item_id])))),
+  )
+  const originLabel = (a: ActionRow) => (data.seriesMeetingIds.has(data.originMeeting[a.origin_item_id]) ? '' : ' (andere reeks)')
+
+  return (
+    <details open style={box} data-section="followup">
+      <summary>
+        <strong>Opvolging open acties</strong> ({list.length})
+      </summary>
+      {!readOnly && (
+        <label style={{ fontSize: '0.9em' }}>
+          <input type="checkbox" checked={wholeProject} onChange={(e) => setWholeProject(e.target.checked)} /> Ook open acties uit
+          andere vergaderreeksen van dit project
+        </label>
+      )}
+      {list.length === 0 && (
+        <p style={{ color: '#666' }}>{readOnly ? 'Geen opvolging genoteerd in deze vergadering.' : 'Geen open acties om op te volgen.'}</p>
+      )}
+      {list.map((a) => {
+        const here = data.updatesHere.filter((u) => u.action_id === a.id)
+        return (
+          <div key={a.id} data-action={a.ref} style={{ padding: '0.35rem 0', borderTop: '1px solid #f1f1f1' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'baseline' }}>
+              <strong>{a.ref}</strong>
+              <span style={{ flex: 1 }}>
+                {a.title}
+                <span style={{ color: '#888', fontSize: '0.85em' }}>{originLabel(a)}</span>
+              </span>
+              <span style={{ fontSize: '0.9em' }}>{ownerName(a.owner_member_id)}</span>
+              <span style={{ fontSize: '0.9em', color: isOverdue(a) ? 'crimson' : undefined }}>{fmtDate(a.due_date) || 'geen deadline'}</span>
+              <span style={{ fontSize: '0.9em', color: '#666' }}>{ACTION_STATUS_LABEL[a.status] ?? a.status}</span>
+              {!readOnly && open !== a.id && <button onClick={() => setOpen(a.id)}>Opvolgen</button>}
+              <button title="Verloop tonen" onClick={() => setHistory(history === a.id ? null : a.id)}>
+                {history === a.id ? 'Verberg verloop' : 'Verloop'}
+              </button>
+            </div>
+            {here.map((u) => (
+              <div key={u.id} style={{ fontSize: '0.9em', color: '#166534', marginLeft: '1rem' }}>
+                ↳ {describeUpdate(u)}
+                {u.comment && <span style={{ color: '#444' }}> — {u.comment}</span>}
+              </div>
+            ))}
+            {open === a.id && (
+              <FollowUpForm
+                action={a}
+                meetingId={data.meeting.id}
+                onCancel={() => setOpen(null)}
+                onDone={() => {
+                  setOpen(null)
+                  onChanged()
+                }}
+              />
+            )}
+            {history === a.id && <ActionTimeline actionId={a.id} refreshKey={data.updatesHere.length} />}
+          </div>
+        )
+      })}
+    </details>
+  )
+}
+
 /* ---------- Notulen ---------- */
 
 function MinutesEditor({
@@ -501,6 +608,7 @@ function MinutesEditor({
                 key={x.id}
                 item={x}
                 action={data.actions.find((a) => a.origin_item_id === x.id)}
+                data={data}
                 members={data.members}
                 types={types}
                 readOnly={readOnly}
@@ -521,6 +629,7 @@ function MinutesEditor({
               key={x.id}
               item={x}
               action={data.actions.find((a) => a.origin_item_id === x.id)}
+              data={data}
               members={data.members}
               types={types}
               readOnly={readOnly}
@@ -562,6 +671,7 @@ function shortcutType(e: KeyboardEvent, types: ItemType[]): ItemType | null {
 function ItemRow({
   item,
   action,
+  data,
   members,
   types,
   readOnly,
@@ -570,6 +680,7 @@ function ItemRow({
 }: {
   item: Item
   action: ActionRow | undefined
+  data: Data
   members: Member[]
   types: ItemType[]
   readOnly: boolean
@@ -690,8 +801,87 @@ function ItemRow({
               ))}
             </select>
           </label>
-          <span style={{ color: '#666' }}>{ACTION_STATUS_LABEL[action.status] ?? action.status}</span>
+          <ActionStatusNote action={action} data={data} />
         </div>
+      )}
+      {item.type === 'decision' && <DecisionLink item={item} data={data} readOnly={readOnly} run={run} />}
+    </div>
+  )
+}
+
+/** Status of an action raised here; in issued minutes, the status at issue (and now, if different). */
+function ActionStatusNote({ action, data }: { action: ActionRow; data: Data }) {
+  const now = ACTION_STATUS_LABEL[action.status] ?? action.status
+  const issuedAt = data.meeting.issued_at
+  if (data.meeting.status !== 'issued' || !issuedAt) return <span style={{ color: '#666' }}>{now}</span>
+  const before = data.raisedUpdates.filter((u) => u.action_id === action.id && u.created_at <= issuedAt)
+  const atIssue = before.length ? before[before.length - 1].status_after : 'open'
+  return (
+    <span style={{ color: '#666' }} data-status-at-issue={atIssue}>
+      {ACTION_STATUS_LABEL[atIssue] ?? atIssue}
+      {atIssue !== action.status && <em> (nu: {now})</em>}
+    </span>
+  )
+}
+
+/** A decision can be about an existing action, and can close it. */
+function DecisionLink({
+  item,
+  data,
+  readOnly,
+  run,
+}: {
+  item: Item
+  data: Data
+  readOnly: boolean
+  run: (p: PromiseLike<{ error: { message: string } | null }>) => Promise<void>
+}) {
+  const linked = data.projectActions.find((a) => a.id === item.related_action_id)
+  const options = data.projectActions.filter((a) => isOpenStatus(a.status) || a.id === item.related_action_id)
+  if (readOnly && !linked) return null
+  const closedHere = linked && data.updatesHere.some((u) => u.action_id === linked.id && !isOpenStatus(u.status_after))
+  return (
+    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.25rem', fontSize: '0.9em', flexWrap: 'wrap' }}>
+      {readOnly ? (
+        <span>
+          Over actie <strong>{linked!.ref}</strong> {linked!.title}
+        </span>
+      ) : (
+        <label>
+          Over actie{' '}
+          <select
+            value={item.related_action_id ?? ''}
+            aria-label={`Actie bij ${item.ref}`}
+            onChange={(e) => run(supabase.from('minute_items').update({ related_action_id: e.target.value || null }).eq('id', item.id))}
+          >
+            <option value="">— geen —</option>
+            {options.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.ref} {a.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {linked && (closedHere || !isOpenStatus(linked.status)) && (
+        <span style={{ color: '#166534' }}>✓ {ACTION_STATUS_LABEL[linked.status] ?? linked.status}</span>
+      )}
+      {linked && !readOnly && isOpenStatus(linked.status) && (
+        <button
+          onClick={() =>
+            run(
+              supabase.from('action_updates').insert({
+                id: crypto.randomUUID(),
+                action_id: linked.id,
+                meeting_id: data.meeting.id,
+                comment: `Beslissing ${item.ref}: ${item.title}`,
+                status_after: 'done',
+              }),
+            )
+          }
+        >
+          Actie afsluiten met deze beslissing
+        </button>
       )}
     </div>
   )

@@ -13,6 +13,8 @@
 --      Setting a first due date, or changing it while the minutes are still
 --      draft, stays a direct edit (that is part of taking the minutes).
 --   3. A decision item can only refer to an action of the same project.
+--   4. The owner of an action may record follow-up on it outside a meeting
+--      (Mijn acties), also without editor rights on the project.
 
 -- 1. Prepare and validate follow-up updates --------------------------------------
 
@@ -159,3 +161,25 @@ $$;
 create trigger minute_items_check_related_action
   before insert or update of related_action_id on minute_items
   for each row execute function minute_items_check_related_action();
+
+-- 4. Owners report on their own actions --------------------------------------------
+
+create function is_action_owner(p_action_id uuid)
+returns boolean
+language sql stable
+security definer set search_path = public
+as $$
+  select exists (
+    select 1
+    from actions a
+    join project_members m on m.id = a.owner_member_id
+    where a.id = p_action_id and m.profile_id = auth.uid() and m.is_active
+  );
+$$;
+
+drop policy action_updates_insert on action_updates;
+create policy action_updates_insert on action_updates
+  for insert to authenticated with check (
+    is_project_editor((select project_id from actions where id = action_id))
+    or (meeting_id is null and is_action_owner(action_id))
+  );
