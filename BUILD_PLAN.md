@@ -5,7 +5,7 @@ From 04/01/2027 it is extended for use in an electrical installation company: te
 
 - **Owner:** Ward Mertens
 - **Started:** 2026-10-06
-- **Status (2026-12-16):** Phases 0–4c live. Phase 5 (meetings and minutes) built and tested locally, waiting for migration `008` live and Ward's live test. Next: Phase 6 (action follow-up).
+- **Status (2026-12-17):** Phases 0–5 live and tested by Ward. Next: Phase 6 (action follow-up).
 
 ---
 
@@ -301,7 +301,8 @@ that use them, so they got their own file rather than being folded into 001/003)
 - [x] Issue minutes (lock) with the DB validation shown in Dutch; project admins can put issued minutes back to Concept
 - [x] UI test (local Postgres + PostgREST stand-in, Chromium): 37 checks for phase 5, stable over 3 fresh runs; earlier 41 checks still pass. Found and fixed: "← Vergaderingen" went to the dashboard (relative link), status message shown before the page reloaded
 - Note: an item number freed by deleting an item in a **draft** meeting is reused by the next item (numbering continues from the highest existing item). Issued minutes can't change, so published references never change.
-- [ ] Apply `008` live (Ward), merge to `main`, live test by Ward
+- [x] `008` applied live by Ward (2026-12-16, "Success. No rows returned"); merged to `main` (`b7850f0`), first deploy through the test gate: tests → build → deploy all green
+- [x] Live test by Ward with a practice meeting (2026-12-17): done, no issues reported
 
 ### Phase 6 – Action follow-up
 The core rule of §3.5, built on the meeting page of Phase 5 and the existing `action_updates` table + `action_updates_apply()` trigger.
@@ -400,17 +401,15 @@ built.
 | 2026-12-16 | 5 | Phase 5 built: migration `008` (minutes editor rules) + tests, Vergaderingen page (series from meeting types, meetings), meeting page with preparation, attendance, minutes per agenda topic ("Vorige keer", keyboard flow, paste-and-split), issue/reopen. UI-tested in Chromium against local Postgres (37 checks). Waiting for Ward to apply `008` live. |
 | 2026-12-16 | - | Plan updated: status, Phase 4/4c live checks ticked, Phase 6 detailed (migration `009` rules, follow-up section on the meeting page, decisions on actions, status-as-of-meeting, Acties page with timeline, Mijn acties), Phase 8 findings, repository structure, new §8 and §9 (testing). UI tests moved from a temporary folder into `tests/ui/` with `run.sh` and README. |
 | 2026-12-16 | 10 | GitHub Actions: `tests.yml` (database + Chromium UI tests on every branch push / PR); `deploy.yml` now deploys only after the tests pass (takes effect on `main` with the next merge). First run green in ~1 minute. |
+| 2026-12-17 | 5 | Ward's live test of Phase 5 with a practice meeting: done, no issues reported. **Phase 5 complete.** |
 ---
 
 ## 8. Resume here (next session)
 
-**Where things stand (2026-12-16):** everything up to Phase 4c is live on `main`. Phase 5 (meetings and minutes) is built and tested locally on branch `claude/company-plan` (37 UI checks, all DB tests green).
+**Where things stand (2026-12-16):** everything up to Phase 5 is live on `main` (deploys now run the tests first).
 
 **Next steps, in order:**
-1. **Ward:** run the contents of `supabase/migrations/008_minutes_editor_rules.sql` once in the Supabase SQL editor (expect "Success. No rows returned"). If it says a trigger/function "already exists", it already ran: check with `select count(*) from pg_trigger where tgname in ('minute_items_sync_titles','minute_items_type_change','minute_items_type_change_create','minute_items_check_risk','minute_items_guard_delete','meetings_check_issue');` → 6.
-2. Merge `claude/company-plan` into `main` (deploys Vergaderingen + meeting page).
-3. **Ward:** live test with a practice meeting: create a series from a type, a meeting, attendance, minutes (keyboard + paste), issue, next meeting ("Vorige keer", Voorbereiding).
-4. Start **Phase 6 – Action follow-up** (§6).
+1. Start **Phase 6 – Action follow-up** (§6): migration `009` + tests first, then the follow-up section on the meeting page, Acties page, Mijn acties.
 
 **Still open, not blocking:**
 - Supabase: `drop table if exists rls_test;` (Phase 3 leftover), unless already done.
