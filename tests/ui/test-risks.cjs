@@ -78,6 +78,7 @@ const risk = (ref) => q('select * from risks where project_id = $1 and ref = $2'
   const r2 = await risk('R-002')
   check(r2 && r2.score === 16 && r2.origin_item_id === null && r2.owner_member_id === '00000000-0000-0000-0000-000000000012', 'New risk stored with ref R-002, score 16 and owner')
   check((await rowsShown()) === 'R-002,R-001', 'Register sorted by score, highest first')
+  check((await p.locator('tr[data-risk="R-002"] td[data-col="maatregel"]').textContent()) === 'Werfaansluiting via generator voorzien', 'Maatregel shown in its own column')
   check((await p.locator('tr[data-risk="R-002"]').textContent()).includes('Register'), 'Risk added in the register shows "Register" as origin')
 
   // 2. Assess the risk from the minutes: title locked, probability/impact/owner editable

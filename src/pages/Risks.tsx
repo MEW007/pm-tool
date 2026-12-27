@@ -134,7 +134,7 @@ export default function Risks() {
         <table style={{ borderCollapse: 'collapse', width: '100%', textAlign: 'left' }} aria-label="Risico's">
           <thead>
             <tr>
-              {['Ref', 'Risico', 'Score', 'Eigenaar', 'Status', 'Deadline', 'Herkomst', ''].map((h) => (
+              {['Ref', 'Risico', 'Maatregel', 'Score', 'Eigenaar', 'Status', 'Deadline', 'Herkomst', ''].map((h) => (
                 <th key={h} style={{ ...cell, borderTop: 'none', fontSize: '0.85em', color: '#555' }}>
                   {h}
                 </th>
@@ -148,9 +148,9 @@ export default function Risks() {
                 <Fragment key={r.id}>
                   <tr data-risk={r.ref}>
                     <td style={{ ...cell, whiteSpace: 'nowrap' }}>{r.ref}</td>
-                    <td style={cell}>
-                      {r.title}
-                      {r.mitigation && <div style={{ fontSize: '0.85em', color: '#555' }}>Maatregel: {r.mitigation}</div>}
+                    <td style={cell}>{r.title}</td>
+                    <td style={{ ...cell, whiteSpace: 'pre-wrap' }} data-col="maatregel">
+                      {r.mitigation || '—'}
                     </td>
                     <td style={cell}>
                       <ScoreBadge probability={r.probability} impact={r.impact} />
@@ -168,7 +168,7 @@ export default function Risks() {
                   </tr>
                   {open?.id === r.id && (
                     <tr>
-                      <td colSpan={8} style={{ padding: '0 0.5rem 0.5rem' }}>
+                      <td colSpan={9} style={{ padding: '0 0.5rem 0.5rem' }}>
                         {open.mode === 'details' && <RiskDetails risk={r} />}
                         {open.mode === 'edit' && (
                           <RiskForm

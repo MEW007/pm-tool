@@ -5,7 +5,7 @@ From 04/01/2027 it is extended for use in an electrical installation company: te
 
 - **Owner:** Ward Mertens
 - **Started:** 2026-10-06
-- **Status (2026-12-27):** Phases 0–6 live and tested by Ward. Phase 7 (risks and decisions) built and tested locally; waiting for migration `010` live, merge to `main` and Ward's live test.
+- **Status (2026-12-27):** Phases 0–6 live and tested by Ward. Phase 7 (risks and decisions) live; one finding fixed (Maatregel column), re-check by Ward pending.
 
 ---
 
@@ -322,8 +322,10 @@ The core rule of §3.5, built on the meeting page of Phase 5 and the existing `a
 - [x] Risk from minute item, linked both ways: a Risico item shows its register entry (ref, score, status) with a link to the register; the register shows the meeting it came from ("Register" when added there)
 - [x] Risk updates linked to meetings: section **"Opvolging risico's"** on the meeting page (open risks, highest score first; read-only once issued)
 - [x] Decision log page **Beslissingen**: newest first, filter per series, search, link to the meeting, "notulen in concept" marker, linked action with its status
-- [x] UI test `tests/ui/test-risks.cjs` (30 checks)
-- [ ] Apply `010` live (Ward), merge to `main`, live test (Ward)
+- [x] UI test `tests/ui/test-risks.cjs` (31 checks)
+- [x] Apply `010` live (Ward), merge to `main` (`5230fd1`), deployed
+- [x] Live-test finding (Ward, 2026-12-27): **Maatregel** in its own column of the register instead of a line under the title — fixed
+- [ ] Live test re-check (Ward)
 
 ### Phase 8 – Visual design
 Everything through Phase 7 is deliberately unstyled (plain inline styles, no
@@ -375,6 +377,7 @@ built.
 - [ ] Word template in the company house style
 - [ ] CSV import of projects and clients from the ERP/planning software
 - [ ] Outlook calendar link
+- [ ] **Risk score before and after the measure** (Ward, 2026-12-27, consider at the end): the register shows the gross risk (probability × impact before the measure) next to the residual risk (after the measure). Needs `residual_probability` / `residual_impact` on `risks` (and on `risk_updates` for follow-up), both scores in the register and the heat map of Phase 9
 
 ---
 
@@ -409,6 +412,7 @@ built.
 | 2026-12-17 | 5 | Ward's live test of Phase 5 with a practice meeting: done, no issues reported. **Phase 5 complete.** |
 | 2026-12-17 | 6 | Migration `009` (follow-up rules + owners may report on their own actions) with `test_009`. Meeting page: "Opvolging open acties" (series / whole project, follow-up per action stored with the meeting, timeline), decisions linked to an action and "Actie afsluiten met deze beslissing", status at issue in issued minutes. New pages **Acties** (filters, search, timeline, follow-up outside a meeting) and **Mijn acties**. UI test `test-actions.cjs` (35 checks); all database and UI tests pass. |
 | 2026-12-27 | 6 | Migration `009` applied live, merged to `main`, deploy green; Ward's live test done, no issues reported. **Phase 6 complete.** |
+| 2026-12-27 | 7 | Live: `010` applied by Ward, merged to `main`, deployed. Live test finding fixed: Maatregel in its own column. Improvement for later (Phase 11): risk score before and after the measure. |
 | 2026-12-27 | 7 | Migration `010` (risk register rules, risk follow-up, `v_risk_timeline`, extended `v_decision_log`) with `test_010`. Pages **Risico's** and **Beslissingen**; meeting page: "Opvolging risico's" and the register entry under each Risico item. Menu items Beslissingen / Risico's in Dutch. UI test `test-risks.cjs` (30 checks); all database and UI tests pass. To-do added to Phase 8: user names instead of e-mail (Ward). |
 ---
 
@@ -417,7 +421,7 @@ built.
 **Where things stand (2026-12-27):** everything up to Phase 6 is live on `main` (deploys run the tests first).
 
 **Next steps, in order:**
-1. **Phase 7 live**: Ward runs `supabase/migrations/010_risks_decisions.sql` once in the Supabase SQL editor (raw file contents), then merge `claude/company-plan` into `main`, then Ward's live test.
+1. **Phase 7**: live since 2026-12-27; Ward re-checks the register after the Maatregel-column fix.
 2. Then Phase 8 (visual design, Dutch labels, user names).
 
 **Still open, not blocking:**
