@@ -16,6 +16,12 @@ import {
   STATUS_LABEL,
   type ActionRow,
   type ActionUpdate,
+  type Risk,
+  type RiskUpdate,
+  describeRiskUpdate,
+  isOpenRisk,
+  RISK_COLUMNS,
+  RISK_STATUS_LABEL,
   type Attendance,
   type Item,
   type ItemType,
@@ -25,6 +31,7 @@ import {
   type Topic,
 } from '../lib/meetings'
 import { ActionTimeline, FollowUpForm } from '../components/FollowUp'
+import { RiskFollowUpForm, RiskTimeline, ScoreBadge } from '../components/RiskFollowUp'
 import { blockItems, splitBlocks, type PasteBlock } from '../lib/pasteSplit'
 import { useProject } from '../lib/ProjectContext'
 import { supabase } from '../lib/supabase'
@@ -61,6 +68,9 @@ type Data = {
   updatesHere: ActionUpdate[]
   /** status history of the actions raised in this meeting */
   raisedUpdates: Pick<ActionUpdate, 'action_id' | 'status_after' | 'created_at'>[]
+  /** risk register of the project (empty when switched off) */
+  risks: Risk[]
+  riskUpdatesHere: RiskUpdate[]
   clientName: string | null
 }
 
@@ -90,7 +100,7 @@ export default function MeetingPage() {
       return
     }
     const meeting = m.data as Meeting
-    const [s, t, it, mem, att, prev, sm, oa, pa, uh] = await Promise.all([
+    const [s, t, it, mem, att, prev, sm, oa, pa, uh, rk, ruh] = await Promise.all([
       supabase
         .from('meeting_series')
         .select('id, project_id, code, subject, default_location, is_active, meeting_type_id')
@@ -125,6 +135,14 @@ export default function MeetingPage() {
       supabase
         .from('action_updates')
         .select('id, action_id, meeting_id, comment, status_before, status_after, due_before, due_after, created_at')
+        .eq('meeting_id', meeting.id)
+        .order('created_at'),
+      project.risks_enabled
+        ? supabase.from('risks').select(RISK_COLUMNS).eq('project_id', project.id).order('ref')
+        : Promise.resolve({ data: [] }),
+      supabase
+        .from('risk_updates')
+        .select('id, risk_id, meeting_id, comment, status_before, status_after, probability_after, impact_after, created_at')
         .eq('meeting_id', meeting.id)
         .order('created_at'),
     ])
@@ -178,6 +196,8 @@ export default function MeetingPage() {
       seriesMeetingIds,
       updatesHere: (uh.data as ActionUpdate[]) ?? [],
       raisedUpdates: (ru.data as Data['raisedUpdates']) ?? [],
+      risks: (rk.data as Risk[]) ?? [],
+      riskUpdatesHere: (ruh.data as RiskUpdate[]) ?? [],
       clientName: (cl.data as { name: string } | null)?.name ?? null,
     })
   }, [project, meetingId])
@@ -247,6 +267,7 @@ export default function MeetingPage() {
         <>
           <AttendanceEditor data={data} readOnly={readOnly} onChanged={load} onError={setError} />
           <FollowUpSection data={data} readOnly={readOnly} onChanged={load} />
+          {(project.risks_enabled || data.riskUpdatesHere.length > 0) && <RiskFollowUpSection data={data} readOnly={readOnly} onChanged={load} />}
           <MinutesEditor data={data} readOnly={readOnly} risksEnabled={project.risks_enabled} onChanged={load} onError={setError} />
         </>
       )}
@@ -542,6 +563,64 @@ function FollowUpSection({ data, readOnly, onChanged }: { data: Data; readOnly: 
   )
 }
 
+/* ---------- Opvolging risico's ---------- */
+
+function RiskFollowUpSection({ data, readOnly, onChanged }: { data: Data; readOnly: boolean; onChanged: () => void }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const [history, setHistory] = useState<string | null>(null)
+  const ownerName = (id: string | null) => data.members.find((m) => m.id === id)?.name ?? '—'
+  const raisedHere = new Set(data.items.map((x) => x.id))
+  const updatedHere = new Set(data.riskUpdatesHere.map((u) => u.risk_id))
+  const list = data.risks
+    .filter((r) => !(r.origin_item_id && raisedHere.has(r.origin_item_id)) && (updatedHere.has(r.id) || (!readOnly && isOpenRisk(r.status))))
+    .sort((a, b) => b.score - a.score || a.ref.localeCompare(b.ref))
+
+  return (
+    <details open style={box} data-section="risk-followup">
+      <summary>
+        <strong>Opvolging risico's</strong> ({list.length})
+      </summary>
+      {list.length === 0 && (
+        <p style={{ color: '#666' }}>{readOnly ? 'Geen risico-opvolging genoteerd in deze vergadering.' : 'Geen open risico\'s om op te volgen.'}</p>
+      )}
+      {list.map((r) => (
+        <div key={r.id} data-risk={r.ref} style={{ padding: '0.35rem 0', borderTop: '1px solid #f1f1f1' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'baseline' }}>
+            <strong>{r.ref}</strong>
+            <ScoreBadge probability={r.probability} impact={r.impact} />
+            <span style={{ flex: 1 }}>{r.title}</span>
+            <span style={{ fontSize: '0.9em' }}>{ownerName(r.owner_member_id)}</span>
+            <span style={{ fontSize: '0.9em', color: '#666' }}>{RISK_STATUS_LABEL[r.status] ?? r.status}</span>
+            {!readOnly && open !== r.id && <button onClick={() => setOpen(r.id)}>Opvolgen</button>}
+            <button onClick={() => setHistory(history === r.id ? null : r.id)}>{history === r.id ? 'Verberg verloop' : 'Verloop'}</button>
+          </div>
+          {r.mitigation && <div style={{ fontSize: '0.85em', color: '#555', marginLeft: '1rem' }}>Maatregel: {r.mitigation}</div>}
+          {data.riskUpdatesHere
+            .filter((u) => u.risk_id === r.id)
+            .map((u) => (
+              <div key={u.id} style={{ fontSize: '0.9em', color: '#166534', marginLeft: '1rem' }}>
+                ↳ {describeRiskUpdate(u)}
+                {u.comment && <span style={{ color: '#444' }}> — {u.comment}</span>}
+              </div>
+            ))}
+          {open === r.id && (
+            <RiskFollowUpForm
+              risk={r}
+              meetingId={data.meeting.id}
+              onCancel={() => setOpen(null)}
+              onDone={() => {
+                setOpen(null)
+                onChanged()
+              }}
+            />
+          )}
+          {history === r.id && <RiskTimeline riskId={r.id} refreshKey={data.riskUpdatesHere.length} />}
+        </div>
+      ))}
+    </details>
+  )
+}
+
 /* ---------- Notulen ---------- */
 
 function MinutesEditor({
@@ -804,6 +883,7 @@ function ItemRow({
           <ActionStatusNote action={action} data={data} />
         </div>
       )}
+      {item.type === 'risk' && <RiskNote item={item} data={data} />}
       {item.type === 'decision' && <DecisionLink item={item} data={data} readOnly={readOnly} run={run} />}
     </div>
   )
@@ -821,6 +901,24 @@ function ActionStatusNote({ action, data }: { action: ActionRow; data: Data }) {
       {ACTION_STATUS_LABEL[atIssue] ?? atIssue}
       {atIssue !== action.status && <em> (nu: {now})</em>}
     </span>
+  )
+}
+
+/** A risk item: its register entry, score and status, with a link to assess it in the register. */
+function RiskNote({ item, data }: { item: Item; data: Data }) {
+  const r = data.risks.find((x) => x.origin_item_id === item.id)
+  if (!r) return null
+  return (
+    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.25rem', fontSize: '0.9em', flexWrap: 'wrap' }} data-risk-note={r.ref}>
+      <span>
+        Register <strong>{r.ref}</strong>
+      </span>
+      <ScoreBadge probability={r.probability} impact={r.impact} />
+      <span style={{ color: '#666' }}>{RISK_STATUS_LABEL[r.status] ?? r.status}</span>
+      <Link to="../../risks" relative="path">
+        Beoordelen in het register →
+      </Link>
+    </div>
   )
 }
 

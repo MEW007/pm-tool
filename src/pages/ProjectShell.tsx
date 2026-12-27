@@ -32,11 +32,11 @@ function Shell() {
           Acties
         </NavLink>
         <NavLink to="decisions" style={linkStyle}>
-          Decisions
+          Beslissingen
         </NavLink>
         {project.risks_enabled && (
           <NavLink to="risks" style={linkStyle}>
-            Risks
+            Risico's
           </NavLink>
         )}
         <NavLink to="team" style={linkStyle}>

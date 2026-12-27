@@ -7,6 +7,7 @@ import { supabase } from './lib/supabase'
 import Actions from './pages/Actions'
 import Clients from './pages/Clients'
 import Contacts from './pages/Contacts'
+import Decisions from './pages/Decisions'
 import Login from './pages/Login'
 import MeetingPage from './pages/MeetingPage'
 import Meetings from './pages/Meetings'
@@ -15,6 +16,7 @@ import MyActions from './pages/MyActions'
 import ProjectSelect from './pages/ProjectSelect'
 import ProjectSettings from './pages/ProjectSettings'
 import ProjectShell from './pages/ProjectShell'
+import Risks from './pages/Risks'
 import Team from './pages/Team'
 import Users from './pages/Users'
 
@@ -73,8 +75,8 @@ export default function App() {
             <Route path="meetings" element={<Meetings />} />
             <Route path="meetings/:meetingId" element={<MeetingPage />} />
             <Route path="actions" element={<Actions />} />
-            <Route path="decisions" element={<ComingSoon title="Decisions" phase="Phase 7" />} />
-            <Route path="risks" element={<ComingSoon title="Risks" phase="Phase 7" />} />
+            <Route path="decisions" element={<Decisions />} />
+            <Route path="risks" element={<Risks />} />
             <Route path="team" element={<Team />} />
             <Route path="settings" element={<ProjectSettings />} />
           </Route>

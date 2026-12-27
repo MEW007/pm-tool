@@ -171,15 +171,15 @@ const go = async (page, hash) => {
   await p.click('button:has-text("Project aanmaken")')
   await p.waitForSelector('nav >> text=Instellingen')
   check(await p.isVisible('text=Klant: Bouwbedrijf Y') && (await p.isVisible('nav >> text=Klant')), 'Client project created, shell shows kind "Klant"')
-  check(!(await p.isVisible('nav >> text=Risks')), 'New project: Risks hidden (risk register off by default)')
+  check(!(await p.isVisible('nav >> text=Risico\'s')), 'New project: Risks hidden (risk register off by default)')
   await shot(p, 'ward-klantproject')
 
   // Instellingen: switch the risk register on
   await p.click('nav >> text=Instellingen')
   await p.check('text=Risicoregister gebruiken')
   await p.click('button:has-text("Opslaan")')
-  await p.waitForSelector('nav >> text=Risks')
-  check(await p.isVisible('nav >> text=Risks'), 'Instellingen: enabling risk register shows Risks in the menu')
+  await p.waitForSelector('nav >> text=Risico\'s')
+  check(await p.isVisible('nav >> text=Risico\'s'), 'Instellingen: enabling risk register shows Risks in the menu')
   check(await p.isVisible('text=Opgeslagen.'), 'Instellingen: "Opgeslagen." stays visible after saving')
   check((await q("select risks_enabled from projects where code='KY'"))[0].risks_enabled === true, 'risks_enabled stored')
   await shot(p, 'ward-instellingen')

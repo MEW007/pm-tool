@@ -119,6 +119,10 @@ export function minutesError(message: string): string {
   if (message.includes('Moving the due date requires a reason')) return 'Geef een reden om de deadline te verschuiven.'
   if (message.includes('Closing an action requires a comment')) return 'Geef de afsluitende actie of beslissing op.'
   if (message.includes('Reopening an action requires a comment')) return 'Geef een reden om de actie te heropenen.'
+  if (message.includes('Closing a risk requires a comment')) return 'Geef aan waarom het risico afgesloten wordt (of wat er gebeurd is).'
+  if (message.includes('Reopening a risk requires a comment')) return 'Geef een reden om het risico te heropenen.'
+  if (message.includes('This risk is already closed')) return 'Dit risico is al afgesloten; heropen het eerst.'
+  if (message.includes("risk's status through a follow-up")) return 'Wijzig de status van een risico via "Opvolgen".'
   if (message.includes('already closed; reopen it first')) return 'Deze actie is al afgesloten; heropen ze eerst.'
   if (message.includes('Follow-up can only be recorded in a draft meeting'))
     return 'Opvolging kan enkel in een vergadering die nog in concept staat.'
@@ -153,5 +157,67 @@ export function describeUpdate(u: Pick<ActionUpdate, 'status_before' | 'status_a
   if (u.status_before !== u.status_after)
     parts.push(`${ACTION_STATUS_LABEL[u.status_before ?? ''] ?? u.status_before ?? '?'} → ${ACTION_STATUS_LABEL[u.status_after] ?? u.status_after}`)
   if (u.due_after && u.due_after !== u.due_before) parts.push(`deadline ${fmtDate(u.due_before) || '—'} → ${fmtDate(u.due_after)}`)
+  return parts.join(' · ') || 'opmerking'
+}
+
+/* ---------- Risks ---------- */
+
+export type Risk = {
+  id: string
+  project_id: string
+  ref: string
+  title: string
+  description: string | null
+  cause: string | null
+  consequence: string | null
+  probability: number
+  impact: number
+  score: number
+  owner_member_id: string | null
+  mitigation: string | null
+  due_date: string | null
+  status: string
+  origin_item_id: string | null
+  created_at: string
+}
+
+export const RISK_COLUMNS =
+  'id, project_id, ref, title, description, cause, consequence, probability, impact, score, owner_member_id, mitigation, due_date, status, origin_item_id, created_at'
+
+export const RISK_STATUS_LABEL: Record<string, string> = {
+  open: 'Open',
+  mitigating: 'In beheersing',
+  closed: 'Afgesloten',
+  occurred: 'Opgetreden',
+}
+
+export const isOpenRisk = (s: string) => s === 'open' || s === 'mitigating'
+
+/** 1-4 low, 5-9 medium, 10-14 high, 15-25 very high */
+export function scoreLevel(score: number): { label: string; color: string; background: string } {
+  if (score >= 15) return { label: 'Zeer hoog', color: '#fff', background: '#b91c1c' }
+  if (score >= 10) return { label: 'Hoog', color: '#fff', background: '#ea580c' }
+  if (score >= 5) return { label: 'Midden', color: '#422006', background: '#facc15' }
+  return { label: 'Laag', color: '#052e16', background: '#86efac' }
+}
+
+export type RiskUpdate = {
+  id: string
+  risk_id: string
+  meeting_id: string | null
+  comment: string | null
+  status_before: string | null
+  status_after: string
+  probability_after: number | null
+  impact_after: number | null
+  created_at: string
+}
+
+export function describeRiskUpdate(u: Pick<RiskUpdate, 'status_before' | 'status_after' | 'probability_after' | 'impact_after'>): string {
+  const parts: string[] = []
+  if (u.status_before && u.status_before !== u.status_after)
+    parts.push(`${RISK_STATUS_LABEL[u.status_before] ?? u.status_before} → ${RISK_STATUS_LABEL[u.status_after] ?? u.status_after}`)
+  if (u.probability_after) parts.push(`kans ${u.probability_after}`)
+  if (u.impact_after) parts.push(`impact ${u.impact_after}`)
   return parts.join(' · ') || 'opmerking'
 }

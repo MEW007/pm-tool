@@ -5,7 +5,7 @@ From 04/01/2027 it is extended for use in an electrical installation company: te
 
 - **Owner:** Ward Mertens
 - **Started:** 2026-10-06
-- **Status (2026-12-27):** Phases 0–6 live and tested by Ward. Next: Phase 7 (risks and decisions).
+- **Status (2026-12-27):** Phases 0–6 live and tested by Ward. Phase 7 (risks and decisions) built and tested locally; waiting for migration `010` live, merge to `main` and Ward's live test.
 
 ---
 
@@ -316,11 +316,14 @@ The core rule of §3.5, built on the meeting page of Phase 5 and the existing `a
 - [x] Apply `009` live (Ward), merge to `main`, live test (Ward)
 
 ### Phase 7 – Risks and decisions
-- [ ] Risk register only for projects with `risks_enabled`
-- [ ] Risk register (CRUD, score, status)
-- [ ] Risk from minute item, linked both ways
-- [ ] Risk updates linked to meetings
-- [ ] Decision log page
+- [x] Migration `010_risks_decisions.sql`: editors add risks directly in the register (ref `R-001` by the database, refused where the register is off); risk follow-up with the same rules as actions (closing/reopening need a comment, meeting must be draft and of the same project, owner may report outside a meeting); a risk's status only changes through follow-up; view `v_risk_timeline`; `v_decision_log` gains `meeting_id`, `meeting_status`, `series_subject`. Tests in `test_010_risks.sql` (verified to fail when a rule is removed)
+- [x] Risk register only for projects with `risks_enabled` (page says so when off; menu item hidden)
+- [x] Risk register page **Risico's**: add, assess (kans × impact, owner, cause, consequence, measure, deadline), score badge (1–4 laag, 5–9 midden, 10–14 hoog, 15–25 zeer hoog), sorted by score, filters (status, owner, search), details, follow-up outside a meeting, timeline. Probability/impact/owner stay directly editable (assessment); status only via follow-up; the title of a risk from the minutes is changed in the minutes
+- [x] Risk from minute item, linked both ways: a Risico item shows its register entry (ref, score, status) with a link to the register; the register shows the meeting it came from ("Register" when added there)
+- [x] Risk updates linked to meetings: section **"Opvolging risico's"** on the meeting page (open risks, highest score first; read-only once issued)
+- [x] Decision log page **Beslissingen**: newest first, filter per series, search, link to the meeting, "notulen in concept" marker, linked action with its status
+- [x] UI test `tests/ui/test-risks.cjs` (30 checks)
+- [ ] Apply `010` live (Ward), merge to `main`, live test (Ward)
 
 ### Phase 8 – Visual design
 Everything through Phase 7 is deliberately unstyled (plain inline styles, no
@@ -339,6 +342,7 @@ built.
       often get reviewed on the go
 - [ ] Replace the `ComingSoon` placeholder styling too, so it matches
 - [ ] **Dutch UI** for all screens (decision 2026-12-15)
+- [ ] **User names** (Ward, 2026-12-27): on the Gebruikers screen (and wherever a login is shown) users only show their e-mail, because a magic-link sign-up has no name (`profiles.full_name` stays empty). Let each user fill in their own name (e.g. a "Mijn profiel" screen or a prompt after the first login), let a company admin edit it on Gebruikers, and show the name instead of the e-mail where a login is listed
 - [ ] **Tablet layout** for site meetings; photos/attachments per minute item (Supabase Storage with project RLS)
 - [ ] Known now: the Vite starter stylesheet (`src/index.css`) centres all text and uses a very large `h1`, which overlaps the subtitle (the meeting page title was made smaller as a stopgap); the remaining English menu items (Dashboard, Actions, Decisions, Risks, Team, "All projects", "Sign out") and the English Team page go Dutch here
 
@@ -405,6 +409,7 @@ built.
 | 2026-12-17 | 5 | Ward's live test of Phase 5 with a practice meeting: done, no issues reported. **Phase 5 complete.** |
 | 2026-12-17 | 6 | Migration `009` (follow-up rules + owners may report on their own actions) with `test_009`. Meeting page: "Opvolging open acties" (series / whole project, follow-up per action stored with the meeting, timeline), decisions linked to an action and "Actie afsluiten met deze beslissing", status at issue in issued minutes. New pages **Acties** (filters, search, timeline, follow-up outside a meeting) and **Mijn acties**. UI test `test-actions.cjs` (35 checks); all database and UI tests pass. |
 | 2026-12-27 | 6 | Migration `009` applied live, merged to `main`, deploy green; Ward's live test done, no issues reported. **Phase 6 complete.** |
+| 2026-12-27 | 7 | Migration `010` (risk register rules, risk follow-up, `v_risk_timeline`, extended `v_decision_log`) with `test_010`. Pages **Risico's** and **Beslissingen**; meeting page: "Opvolging risico's" and the register entry under each Risico item. Menu items Beslissingen / Risico's in Dutch. UI test `test-risks.cjs` (30 checks); all database and UI tests pass. To-do added to Phase 8: user names instead of e-mail (Ward). |
 ---
 
 ## 8. Resume here (next session)
@@ -412,7 +417,8 @@ built.
 **Where things stand (2026-12-27):** everything up to Phase 6 is live on `main` (deploys run the tests first).
 
 **Next steps, in order:**
-1. Start **Phase 7 – Risks and decisions** (§6): risk register for projects with `risks_enabled`, risk updates linked to meetings, decision log page. Migration `010` + tests first, then the pages, then a UI test.
+1. **Phase 7 live**: Ward runs `supabase/migrations/010_risks_decisions.sql` once in the Supabase SQL editor (raw file contents), then merge `claude/company-plan` into `main`, then Ward's live test.
+2. Then Phase 8 (visual design, Dutch labels, user names).
 
 **Still open, not blocking:**
 - Supabase: `drop table if exists rls_test;` (Phase 3 leftover), unless already done.
