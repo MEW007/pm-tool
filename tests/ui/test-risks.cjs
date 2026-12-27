@@ -125,7 +125,9 @@ const risk = (ref) => q('select * from risks where project_id = $1 and ref = $2'
   await rs.locator('button:has-text("Opvolging opslaan")').click()
   check(await dbEventually("select ru.meeting_id, r.status, r.score from risk_updates ru join risks r on r.id = ru.risk_id where ru.comment like 'Vergunning ingediend%'", [], (r) => r.length === 1 && r[0].meeting_id === WPM2 && r[0].status === 'mitigating' && r[0].score === 12), 'Risk follow-up stored with the meeting; status and score updated')
   await rs.locator('text=Vergunning ingediend, antwoord verwacht in maart').waitFor()
-  check((await rs.locator('[data-risk="R-001"]').textContent()).includes('Open → In beheersing · impact 4'), 'Follow-up line shows the change')
+  const line = rs.locator('[data-risk="R-001"] div', { hasText: 'Vergunning ingediend' })
+  const lineOk = await line.filter({ hasText: 'Open → In beheersing · impact 4' }).waitFor({ timeout: 5000 }).then(() => true, () => false)
+  check(lineOk, `Follow-up line shows the change (${lineOk ? '' : await rs.locator('[data-risk="R-001"]').textContent()})`)
 
   // 5. A Risico item in the minutes creates a register entry, shown under the item
   const input = p.locator('input[data-new-item]').first()
