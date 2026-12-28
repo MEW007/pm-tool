@@ -5,7 +5,7 @@ From 04/01/2027 it is extended for use in an electrical installation company: te
 
 - **Owner:** Ward Mertens
 - **Started:** 2026-10-06
-- **Status (2026-12-27):** Phases 0–6 live and tested by Ward. Phase 7 (risks and decisions) live; one finding fixed (Maatregel column), re-check by Ward pending.
+- **Status (2026-12-28):** Phases 0–7 live and tested by Ward. Phase 8 (visual design, Dutch UI, user names) built and tested locally; waiting for migration `011` live, merge to `main` and Ward's live test.
 
 ---
 
@@ -325,28 +325,19 @@ The core rule of §3.5, built on the meeting page of Phase 5 and the existing `a
 - [x] UI test `tests/ui/test-risks.cjs` (31 checks)
 - [x] Apply `010` live (Ward), merge to `main` (`5230fd1`), deployed
 - [x] Live-test finding (Ward, 2026-12-27): **Maatregel** in its own column of the register instead of a line under the title — fixed
-- [ ] Live test re-check (Ward)
+- [x] Live test re-check (Ward, 2026-12-28) — **Phase 7 complete**
 
 ### Phase 8 – Visual design
-Everything through Phase 7 is deliberately unstyled (plain inline styles, no
-color/spacing system) so functionality could be nailed down first without
-restyling the same page twice. This phase is a single design pass across
-*all* pages built so far, rather than styling each phase's pages as they're
-built.
-- [ ] Pick a simple color palette + spacing scale, as CSS variables (no UI
-      framework/library — stay dependency-light, per `.instructions.md`'s
-      "simple, readable code" guidance)
-- [ ] Shared layout primitives (card, button, input, nav) used consistently
-      across Login, ProjectSelect, ProjectShell's nav, and every page added
-      in Phases 4–7
-- [ ] Consistent typography (one font stack, a defined heading/body scale)
-- [ ] Responsive check: usable on a laptop screen and a phone, since meetings
-      often get reviewed on the go
-- [ ] Replace the `ComingSoon` placeholder styling too, so it matches
-- [ ] **Dutch UI** for all screens (decision 2026-12-15)
-- [ ] **User names** (Ward, 2026-12-27): on the Gebruikers screen (and wherever a login is shown) users only show their e-mail, because a magic-link sign-up has no name (`profiles.full_name` stays empty). Let each user fill in their own name (e.g. a "Mijn profiel" screen or a prompt after the first login), let a company admin edit it on Gebruikers, and show the name instead of the e-mail where a login is listed
-- [ ] **Tablet layout** for site meetings; photos/attachments per minute item (Supabase Storage with project RLS)
-- [ ] Known now: the Vite starter stylesheet (`src/index.css`) centres all text and uses a very large `h1`, which overlaps the subtitle (the meeting page title was made smaller as a stopgap); the remaining English menu items (Dashboard, Actions, Decisions, Risks, Team, "All projects", "Sign out") and the English Team page go Dutch here
+One design pass across all pages, after the functionality of Phases 4–7 was settled.
+- [x] Design system in `src/index.css` (no UI library): colour, spacing, radius and type tokens as CSS variables (`--primary` restyles the app in a house colour); base styles for buttons (the `type="submit"` button of a form is the primary one), fields, tables, details; building blocks `.card`, `.panel`, `.toolbar`, `.badge`, `.error` / `.notice` / `.warning`, `.table-wrap`, `.row-actions`; the Vite starter stylesheet (centred text, huge `h1`) is gone
+- [x] Shared layout: `AppLayout` header on every page after login (menu Projecten · Mijn acties · Klanten · Contacten · Vergadertypes · Gebruikers, the user's name → Mijn profiel, Afmelden) replaces the per-page `AdminNav` and the floating "Sign out"; project sidebar with the active item highlighted; a project now opens on **Vergaderingen** (Dashboard is still a placeholder)
+- [x] Consistent typography (system font stack, 15 px base, defined heading scale)
+- [x] **Dutch UI** everywhere: login, project menu, Team page (columns, rechten Lezer / Bewerker / Projectbeheerder, forms), placeholders, loading texts; `index.html` `lang="nl"`, title "PM Tool"
+- [x] **Responsive / tablet**: up to 900 px the project menu becomes tabs and the header menu moves to its own scrolling row; wide tables scroll inside their frame; row buttons wrap; fields in a row shrink; bigger touch targets on a phone; print hides the menus. Checked on 1280 px, a tablet (820 px) and a phone (390 px): no page scrolls sideways
+- [x] **User names** (Ward, 2026-12-27): migration `011_profile_names.sql` adds `set_profile_name()` (own name, or any name for a company admin; optionally copied to that person's project team rows). **Mijn profiel** page; a reminder under the header while the name is empty; the header shows the name; **Gebruikers**: admin fills in or corrects names; **Team → Login koppelen** now picks a colleague by name (the login with the same e-mail is suggested) instead of typing an e-mail; "Jouw naam" on a new project is prefilled. Tests in `test_011_profile_names.sql`
+- [x] UI test `tests/ui/test-design.cjs` (27 checks: names, Dutch labels, tablet and phone widths); the test shim now supports `rpc` calls
+- [ ] Apply `011` live (Ward), merge to `main`, live test (Ward)
+- [ ] **Phase 8b – Photos / attachments** per minute item (Supabase Storage with project RLS), for site meetings on a tablet — split off from this pass because it needs its own storage bucket, policies and tests
 
 ### Phase 9 – Dashboard and output
 - [ ] **CEO dashboard** across projects: open/overdue per person, project and client; meetings without issued minutes
@@ -412,17 +403,19 @@ built.
 | 2026-12-17 | 5 | Ward's live test of Phase 5 with a practice meeting: done, no issues reported. **Phase 5 complete.** |
 | 2026-12-17 | 6 | Migration `009` (follow-up rules + owners may report on their own actions) with `test_009`. Meeting page: "Opvolging open acties" (series / whole project, follow-up per action stored with the meeting, timeline), decisions linked to an action and "Actie afsluiten met deze beslissing", status at issue in issued minutes. New pages **Acties** (filters, search, timeline, follow-up outside a meeting) and **Mijn acties**. UI test `test-actions.cjs` (35 checks); all database and UI tests pass. |
 | 2026-12-27 | 6 | Migration `009` applied live, merged to `main`, deploy green; Ward's live test done, no issues reported. **Phase 6 complete.** |
+| 2026-12-28 | 7 | Ward's re-check of the register: OK. **Phase 7 complete.** |
+| 2026-12-28 | 8 | Design pass: `index.css` design system, `AppLayout` header, project sidebar/tabs, Dutch UI everywhere, responsive checks (laptop, tablet, phone), user names (migration `011`, Mijn profiel, Gebruikers, login picker). New UI test `test-design.cjs`; all database and UI tests pass. Photos/attachments split off as Phase 8b. |
 | 2026-12-27 | 7 | Live: `010` applied by Ward, merged to `main`, deployed. Live test finding fixed: Maatregel in its own column. Improvement for later (Phase 11): risk score before and after the measure. |
 | 2026-12-27 | 7 | Migration `010` (risk register rules, risk follow-up, `v_risk_timeline`, extended `v_decision_log`) with `test_010`. Pages **Risico's** and **Beslissingen**; meeting page: "Opvolging risico's" and the register entry under each Risico item. Menu items Beslissingen / Risico's in Dutch. UI test `test-risks.cjs` (30 checks); all database and UI tests pass. To-do added to Phase 8: user names instead of e-mail (Ward). |
 ---
 
 ## 8. Resume here (next session)
 
-**Where things stand (2026-12-27):** everything up to Phase 6 is live on `main` (deploys run the tests first).
+**Where things stand (2026-12-28):** everything up to Phase 7 is live on `main` (deploys run the tests first); Phase 8 is on `claude/company-plan`.
 
 **Next steps, in order:**
-1. **Phase 7**: live since 2026-12-27; Ward re-checks the register after the Maatregel-column fix.
-2. Then Phase 8 (visual design, Dutch labels, user names).
+1. **Phase 8 live**: Ward runs `supabase/migrations/011_profile_names.sql` once in the Supabase SQL editor (raw file contents), then merge `claude/company-plan` into `main`, then Ward's live test (fill in your name, check a colleague's name on Gebruikers, look at the app on a tablet/phone).
+2. Then Phase 8b (photos per minute item) or Phase 9 (dashboard and output), Ward's choice.
 
 **Still open, not blocking:**
 - Supabase: `drop table if exists rls_test;` (Phase 3 leftover), unless already done.

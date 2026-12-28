@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import AdminNav from '../components/AdminNav'
 import { useAuth } from '../lib/AuthContext'
 import { useCompany } from '../lib/CompanyContext'
 import { dutchError, KIND_LABEL, type ProjectKind } from '../lib/labels'
@@ -20,7 +19,7 @@ const KIND_ORDER: ProjectKind[] = ['job', 'client', 'team']
 
 export default function ProjectSelect() {
   const { session } = useAuth()
-  const { isCompanyStaff, loading: roleLoading, error: roleError } = useCompany()
+  const { isCompanyStaff, loading: roleLoading, error: roleError, fullName } = useCompany()
   const navigate = useNavigate()
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [clients, setClients] = useState<ClientOption[]>([])
@@ -31,14 +30,15 @@ export default function ProjectSelect() {
   const [kind, setKind] = useState<ProjectKind>('job')
   const [clientId, setClientId] = useState('')
   const [yourName, setYourName] = useState('')
+  // your name in the new project's team: your profile name unless you change it
+  useEffect(() => {
+    if (fullName && !yourName) setYourName(fullName)
+  }, [fullName]) // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
 
   async function loadProjects() {
-    const { data, error } = await supabase
-      .from('projects')
-      .select('id, code, name, description, kind, client_id')
-      .order('name')
+    const { data, error } = await supabase.from('projects').select('id, code, name, description, kind, client_id').order('name')
     if (error) setError(dutchError(error.message))
     else setProjects(data as Project[])
   }
@@ -100,21 +100,19 @@ export default function ProjectSelect() {
     navigate(`/projects/${projectId}`)
   }
 
-  if (projects === null || roleLoading) return <main style={{ padding: '2rem' }}>Laden…</main>
+  if (projects === null || roleLoading) return <main className="page muted">Laden…</main>
 
   const clientName = (id: string | null) => clients.find((c) => c.id === id)?.name
 
   return (
-    <main style={{ fontFamily: 'sans-serif', padding: '2rem', maxWidth: 600 }}>
-      <AdminNav />
+    <main className="page narrow">
       <h1>Projecten</h1>
-      {roleError && <p style={{ color: 'crimson' }}>{roleError}</p>}
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      {roleError && <p className="error">{roleError}</p>}
+      {error && <p className="error">{error}</p>}
 
       {!isCompanyStaff && !roleError && (
-        <p style={{ background: '#fffbeb', border: '1px solid #fcd34d', padding: '0.5rem 0.75rem' }}>
-          Je account heeft nog geen bedrijfsrol. Een beheerder moet je eerst toegang geven (Gebruikers). Daarna zie je
-          hier je projecten.
+        <p className="warning">
+          Je account heeft nog geen bedrijfsrol. Een beheerder moet je eerst toegang geven (Gebruikers). Daarna zie je hier je projecten.
         </p>
       )}
 
@@ -125,17 +123,14 @@ export default function ProjectSelect() {
         if (!list.length) return null
         return (
           <section key={k}>
-            <h2 style={{ fontSize: '1em', color: '#555', marginBottom: 0 }}>{KIND_LABEL[k]}</h2>
-            <ul style={{ listStyle: 'none', padding: 0 }}>
+            <h2 className="section-label">{KIND_LABEL[k]}</h2>
+            <ul className="project-list">
               {list.map((p) => (
-                <li key={p.id} style={{ margin: '0.5rem 0' }}>
-                  <button
-                    onClick={() => navigate(`/projects/${p.id}`)}
-                    style={{ width: '100%', textAlign: 'left', padding: '0.75rem' }}
-                  >
-                    <strong>{p.name}</strong> ({p.code})
-                    {clientName(p.client_id) && <span style={{ color: '#666' }}> · {clientName(p.client_id)}</span>}
-                    {p.description && <div style={{ fontSize: '0.9em', color: '#666' }}>{p.description}</div>}
+                <li key={p.id}>
+                  <button className="project-card" onClick={() => navigate(`/projects/${p.id}`)}>
+                    <strong>{p.name}</strong> <span className="muted">({p.code})</span>
+                    {clientName(p.client_id) && <span className="muted"> · {clientName(p.client_id)}</span>}
+                    {p.description && <div className="muted small">{p.description}</div>}
                   </button>
                 </li>
               ))}
@@ -146,7 +141,7 @@ export default function ProjectSelect() {
 
       {isCompanyStaff &&
         (showCreate ? (
-          <form onSubmit={handleCreate} style={{ marginTop: '1rem' }}>
+          <form onSubmit={handleCreate} className="card stack">
             <h2>Nieuw project</h2>
             <label>
               Soort

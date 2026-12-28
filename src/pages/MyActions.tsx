@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ActionTable, { matchesStatus, STATUS_FILTER_LABEL, type ActionListRow, type StatusFilter } from '../components/ActionTable'
-import AdminNav from '../components/AdminNav'
 import { useAuth } from '../lib/AuthContext'
 import { minutesError, type ActionRow } from '../lib/meetings'
 import { supabase } from '../lib/supabase'
@@ -28,9 +27,15 @@ export default function MyActions() {
       supabase
         .from('actions')
         .select('id, project_id, origin_item_id, ref, title, owner_member_id, due_date, priority, status')
-        .in('owner_member_id', mine.map((m) => m.id))
+        .in(
+          'owner_member_id',
+          mine.map((m) => m.id),
+        )
         .order('due_date', { ascending: true, nullsFirst: false }),
-      supabase.from('projects').select('id, code, name').in('id', [...new Set(mine.map((m) => m.project_id))]),
+      supabase
+        .from('projects')
+        .select('id, code, name')
+        .in('id', [...new Set(mine.map((m) => m.project_id))]),
     ])
     if (ac.error) return setError(minutesError(ac.error.message))
     const projectList = (pr.data as ProjectRow[]) ?? []
@@ -55,10 +60,9 @@ export default function MyActions() {
     .sort((a, b) => a.project.name.localeCompare(b.project.name))
 
   return (
-    <main style={{ padding: '2rem', maxWidth: 1100 }}>
-      <AdminNav />
-      <h1 style={{ fontSize: '1.8em' }}>Mijn acties</h1>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+    <main className="page">
+      <h1>Mijn acties</h1>
+      {error && <p className="error">{error}</p>}
       <label>
         Status{' '}
         <select value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} aria-label="Filter status">
@@ -72,7 +76,7 @@ export default function MyActions() {
       {rows === null ? (
         <p>Laden…</p>
       ) : byProject.length === 0 ? (
-        <p style={{ color: '#666' }}>Geen acties op jouw naam{status === 'all' ? '' : ' met deze status'}.</p>
+        <p className="muted">Geen acties op jouw naam{status === 'all' ? '' : ' met deze status'}.</p>
       ) : (
         byProject.map((g) => (
           <section key={g.project.id} style={{ margin: '1.25rem 0' }}>
@@ -84,8 +88,8 @@ export default function MyActions() {
         ))
       )}
       <p style={{ color: '#666', fontSize: '0.9em' }}>
-        Je kan hier de voortgang van je eigen acties melden, afsluiten of een nieuwe deadline voorstellen (met reden). Dat wordt
-        bewaard als opvolging buiten een vergadering en is zichtbaar in de volgende vergadering.
+        Je kan hier de voortgang van je eigen acties melden, afsluiten of een nieuwe deadline voorstellen (met reden). Dat wordt bewaard als
+        opvolging buiten een vergadering en is zichtbaar in de volgende vergadering.
       </p>
     </main>
   )

@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import AdminNav from '../components/AdminNav'
 import { useAuth } from '../lib/AuthContext'
 import { useCompany } from '../lib/CompanyContext'
 import { dutchError } from '../lib/labels'
@@ -57,7 +56,7 @@ export default function Contacts() {
     if (isCompanyStaff) load()
   }, [isCompanyStaff])
 
-  if (roleLoading) return <main style={{ padding: '2rem' }}>Laden…</main>
+  if (roleLoading) return <main className="page muted">Laden…</main>
   if (!isCompanyStaff) return <NoAccess />
 
   const clientName = (id: string | null) => clients.find((c) => c.id === id)?.name ?? ''
@@ -67,23 +66,18 @@ export default function Contacts() {
   const shown = (contacts ?? []).filter(
     (c) =>
       (showInactive || c.is_active) &&
-      (!q ||
-        [c.full_name, firmOf(c), c.company, c.function, c.email, c.phone]
-          .join(' ')
-          .toLowerCase()
-          .includes(q)),
+      (!q || [c.full_name, firmOf(c), c.company, c.function, c.email, c.phone].join(' ').toLowerCase().includes(q)),
   )
   const canEdit = (c: Contact) => isCompanyAdmin || c.created_by === session?.user.id
 
   return (
-    <main style={{ fontFamily: 'sans-serif', padding: '2rem', maxWidth: 1000 }}>
-      <AdminNav />
+    <main className="page">
       <h1>Contacten</h1>
-      <p style={{ color: '#666' }}>
-        Adresboek van externe en interne contactpersonen. Een contact voeg je één keer toe en kies je daarna in elk projectteam.
-        Kies je bij Firma een bestaande klant, dan wordt het contact aan die klant gekoppeld.
+      <p className="muted">
+        Adresboek van externe en interne contactpersonen. Een contact voeg je één keer toe en kies je daarna in elk projectteam. Kies je bij
+        Firma een bestaande klant, dan wordt het contact aan die klant gekoppeld.
       </p>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      {error && <p className="error">{error}</p>}
       <input
         type="search"
         placeholder="Zoek op naam, firma, functie, e-mail…"
@@ -92,46 +86,47 @@ export default function Contacts() {
         style={{ width: '100%', maxWidth: 400 }}
       />{' '}
       <label>
-        <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> Toon ook
-        niet-actieve
+        <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> Toon ook niet-actieve
       </label>
       {contacts === null ? (
         <p>Laden…</p>
       ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '0.5rem' }}>
-          <thead>
-            <tr style={{ textAlign: 'left', borderBottom: '1px solid #ccc' }}>
-              <th>Naam</th>
-              <th>Firma</th>
-              <th>Functie</th>
-              <th>E-mail</th>
-              <th>Telefoon</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((c) => (
-              <tr key={c.id} style={{ borderBottom: '1px solid #eee', color: c.is_active ? undefined : '#999' }}>
-                <td>{c.full_name}</td>
-                <td>
-                  {firmOf(c)}
-                  {c.client_id && <span style={CLIENT_TAG}>klant</span>}
-                </td>
-                <td>{c.function}</td>
-                <td>{c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}</td>
-                <td>{c.phone}</td>
-                <td>{canEdit(c) && <button onClick={() => setEditing(c)}>Bewerken</button>}</td>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr style={{ textAlign: 'left', borderBottom: '1px solid #ccc' }}>
+                <th>Naam</th>
+                <th>Firma</th>
+                <th>Functie</th>
+                <th>E-mail</th>
+                <th>Telefoon</th>
+                <th></th>
               </tr>
-            ))}
-            {shown.length === 0 && (
-              <tr>
-                <td colSpan={6} style={{ color: '#666', padding: '0.5rem 0' }}>
-                  {q ? 'Geen contacten gevonden.' : 'Nog geen contacten.'}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {shown.map((c) => (
+                <tr key={c.id} style={{ borderBottom: '1px solid #eee', color: c.is_active ? undefined : '#999' }}>
+                  <td>{c.full_name}</td>
+                  <td>
+                    {firmOf(c)}
+                    {c.client_id && <span style={CLIENT_TAG}>klant</span>}
+                  </td>
+                  <td>{c.function}</td>
+                  <td>{c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}</td>
+                  <td>{c.phone}</td>
+                  <td>{canEdit(c) && <button onClick={() => setEditing(c)}>Bewerken</button>}</td>
+                </tr>
+              ))}
+              {shown.length === 0 && (
+                <tr>
+                  <td colSpan={6} style={{ color: '#666', padding: '0.5rem 0' }}>
+                    {q ? 'Geen contacten gevonden.' : 'Nog geen contacten.'}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
       {editing ? (
         <ContactForm
@@ -210,7 +205,7 @@ function ContactForm({
   return (
     <form onSubmit={handleSubmit} style={{ marginTop: '1rem', maxWidth: 450 }}>
       <h2>{contact ? 'Contact bewerken' : 'Nieuw contact'}</h2>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      {error && <p className="error">{error}</p>}
       {field('Naam', fullName, setFullName, 'text', true)}
       <label>
         Firma

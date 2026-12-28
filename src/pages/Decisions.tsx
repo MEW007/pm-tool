@@ -33,7 +33,9 @@ export default function Decisions() {
     ;(async () => {
       const { data, error } = await supabase
         .from('v_decision_log')
-        .select('minute_item_id, ref, title, body, related_action_id, series_code, series_subject, meeting_number, meeting_date, meeting_id, meeting_status')
+        .select(
+          'minute_item_id, ref, title, body, related_action_id, series_code, series_subject, meeting_number, meeting_date, meeting_id, meeting_status',
+        )
         .eq('project_id', project.id)
         .order('meeting_date', { ascending: false })
       if (error) return setError(minutesError(error.message))
@@ -54,8 +56,8 @@ export default function Decisions() {
 
   return (
     <div>
-      <h1 style={{ fontSize: '1.8em' }}>Beslissingen</h1>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      <h1>Beslissingen</h1>
+      {error && <p className="error">{error}</p>}
       <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
         <label>
           Reeks{' '}
@@ -75,7 +77,7 @@ export default function Decisions() {
       {rows === null ? (
         <p>Laden…</p>
       ) : shown.length === 0 ? (
-        <p style={{ color: '#666' }}>Nog geen beslissingen{rows.length ? ' met deze filter' : ''}.</p>
+        <p className="muted">Nog geen beslissingen{rows.length ? ' met deze filter' : ''}.</p>
       ) : (
         <ol style={{ listStyle: 'none', padding: 0 }} aria-label="Beslissingen">
           {shown.map((d) => {

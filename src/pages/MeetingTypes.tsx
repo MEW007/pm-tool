@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import AdminNav from '../components/AdminNav'
 import { useCompany } from '../lib/CompanyContext'
 import { dutchError, KIND_LABEL, type ProjectKind } from '../lib/labels'
 import { supabase } from '../lib/supabase'
@@ -42,24 +41,23 @@ export default function MeetingTypes() {
     if (isCompanyStaff) load()
   }, [isCompanyStaff])
 
-  if (roleLoading) return <main style={{ padding: '2rem' }}>Laden…</main>
+  if (roleLoading) return <main className="page muted">Laden…</main>
   if (!isCompanyStaff) return <NoAccess />
 
   const shown = (types ?? []).filter((t) => showInactive || t.is_active)
 
   return (
-    <main style={{ fontFamily: 'sans-serif', padding: '2rem', maxWidth: 900 }}>
-      <AdminNav />
+    <main className="page">
       <h1>Vergadertypes</h1>
-      <p style={{ color: '#666' }}>
-        Sjablonen voor vergaderreeksen. Een nieuwe reeks krijgt een kopie van de agendapunten van haar type; wijzigingen
-        hier gelden enkel voor reeksen die je daarna aanmaakt. Agendapunten houden altijd hun nummer: hernoemen kan,
-        verwijderen niet (zet ze dan op niet-actief).
+      <p className="muted">
+        Sjablonen voor vergaderreeksen. Een nieuwe reeks krijgt een kopie van de agendapunten van haar type; wijzigingen hier gelden enkel
+        voor reeksen die je daarna aanmaakt. Agendapunten houden altijd hun nummer: hernoemen kan, verwijderen niet (zet ze dan op
+        niet-actief).
       </p>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      {error && <p className="error">{error}</p>}
       <label>
-        <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> Toon ook
-        niet-actieve types en agendapunten
+        <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> Toon ook niet-actieve types en
+        agendapunten
       </label>
       {types === null ? (
         <p>Laden…</p>
@@ -89,7 +87,7 @@ export default function MeetingTypes() {
             <button onClick={() => setAdding(true)}>+ Nieuw vergadertype</button>
           </p>
         ))}
-      {!isCompanyAdmin && <p style={{ color: '#666' }}>Vergadertypes wijzigen kan enkel een beheerder.</p>}
+      {!isCompanyAdmin && <p className="muted">Vergadertypes wijzigen kan enkel een beheerder.</p>}
     </main>
   )
 }
@@ -258,7 +256,10 @@ function NewTypeForm({ onDone, onCancel }: { onDone: () => void; onCancel: () =>
       setSaving(false)
       return
     }
-    const names = topicsText.split('\n').map((s) => s.trim()).filter(Boolean)
+    const names = topicsText
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean)
     // One at a time, so each gets the next number in order.
     for (const n of names) {
       const r = await supabase.from('meeting_type_topics').insert({ meeting_type_id: id, name: n })
@@ -274,7 +275,7 @@ function NewTypeForm({ onDone, onCancel }: { onDone: () => void; onCancel: () =>
   return (
     <form onSubmit={handleSubmit} style={{ marginTop: '1rem', maxWidth: 450 }}>
       <h2>Nieuw vergadertype</h2>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      {error && <p className="error">{error}</p>}
       <label>
         Naam
         <br />

@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { dutchError } from '../lib/labels'
 import { useProject } from '../lib/ProjectContext'
 import { supabase } from '../lib/supabase'
 
 type Member = {
   id: string
+  project_id: string
   profile_id: string | null
   name: string
   email: string | null
@@ -12,6 +14,9 @@ type Member = {
   access_level: 'admin' | 'editor' | null
   is_active: boolean
 }
+
+const ACCESS_LABEL: Record<string, string> = { admin: 'Projectbeheerder', editor: 'Bewerker' }
+const accessLabel = (m: Member) => (m.access_level ? ACCESS_LABEL[m.access_level] : m.profile_id ? 'Lezer' : 'geen login')
 
 export default function Team() {
   const { project, isAdmin } = useProject()
@@ -24,10 +29,10 @@ export default function Team() {
   async function loadMembers() {
     const { data, error } = await supabase
       .from('project_members')
-      .select('id, profile_id, name, email, role, company, access_level, is_active')
+      .select('id, project_id, profile_id, name, email, role, company, access_level, is_active')
       .eq('project_id', project!.id)
       .order('name')
-    if (error) setError(error.message)
+    if (error) setError(dutchError(error.message))
     else setMembers(data)
   }
 
@@ -35,64 +40,70 @@ export default function Team() {
     if (project) loadMembers()
   }, [project])
 
-  if (members === null) return <p>Loading…</p>
+  if (members === null) return <p className="muted">Laden…</p>
 
   return (
     <div>
       <h1>Team</h1>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      <p className="muted">
+        Iedereen die in dit project vergadert of acties krijgt, ook externen zonder login. Een teamlid met een login kan je rechten geven:{' '}
+        <b>Bewerker</b> neemt notulen en volgt op, <b>Projectbeheerder</b> beheert ook reeksen, team en instellingen.
+      </p>
+      {error && <p className="error">{error}</p>}
 
-      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-        <thead>
-          <tr style={{ textAlign: 'left', borderBottom: '1px solid #ccc' }}>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Role</th>
-            <th>Company</th>
-            <th>Access</th>
-            <th>Active</th>
-            {isAdmin && <th></th>}
-          </tr>
-        </thead>
-        <tbody>
-          {members.map((m) =>
-            editingId === m.id ? (
-              <EditRow
-                key={m.id}
-                member={m}
-                onDone={() => {
-                  setEditingId(null)
-                  loadMembers()
-                }}
-              />
-            ) : linkingId === m.id ? (
-              <LinkRow
-                key={m.id}
-                member={m}
-                onDone={() => {
-                  setLinkingId(null)
-                  loadMembers()
-                }}
-              />
-            ) : (
-              <tr key={m.id} style={{ borderBottom: '1px solid #eee' }}>
-                <td>{m.name}</td>
-                <td>{m.email}</td>
-                <td>{m.role}</td>
-                <td>{m.company}</td>
-                <td>{m.access_level ?? (m.profile_id ? '—' : 'no login')}</td>
-                <td>{m.is_active ? 'Yes' : 'No'}</td>
-                {isAdmin && (
-                  <td>
-                    <button onClick={() => setEditingId(m.id)}>Edit</button>{' '}
-                    {!m.profile_id && <button onClick={() => setLinkingId(m.id)}>Link login</button>}
-                  </td>
-                )}
-              </tr>
-            ),
-          )}
-        </tbody>
-      </table>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Naam</th>
+              <th>E-mail</th>
+              <th>Functie</th>
+              <th>Firma</th>
+              <th>Rechten</th>
+              <th>Actief</th>
+              {isAdmin && <th></th>}
+            </tr>
+          </thead>
+          <tbody>
+            {members.map((m) =>
+              editingId === m.id ? (
+                <EditRow
+                  key={m.id}
+                  member={m}
+                  onDone={() => {
+                    setEditingId(null)
+                    loadMembers()
+                  }}
+                />
+              ) : linkingId === m.id ? (
+                <LinkRow
+                  key={m.id}
+                  member={m}
+                  onDone={() => {
+                    setLinkingId(null)
+                    loadMembers()
+                  }}
+                />
+              ) : (
+                <tr key={m.id} style={{ opacity: m.is_active ? 1 : 0.6 }}>
+                  <td>{m.name}</td>
+                  <td>{m.email}</td>
+                  <td>{m.role}</td>
+                  <td>{m.company}</td>
+                  <td>{accessLabel(m)}</td>
+                  <td>{m.is_active ? 'Ja' : 'Nee'}</td>
+                  {isAdmin && (
+                    <td className="row-actions">
+                      <button onClick={() => setEditingId(m.id)}>Bewerken</button>{' '}
+                      {!m.profile_id && <button onClick={() => setLinkingId(m.id)}>Login koppelen</button>}
+                    </td>
+                  )}
+                </tr>
+              ),
+            )}
+          </tbody>
+        </table>
+      </div>
 
       {isAdmin &&
         (showAdd ? (
@@ -106,7 +117,7 @@ export default function Team() {
           />
         ) : (
           <p>
-            <button onClick={() => setShowAdd(true)}>+ Add team member</button>
+            <button onClick={() => setShowAdd(true)}>+ Teamlid toevoegen</button>
           </p>
         ))}
     </div>
@@ -121,15 +132,7 @@ type ContactOption = {
   email: string | null
 }
 
-function AddForm({
-  projectId,
-  onDone,
-  onCancel,
-}: {
-  projectId: string
-  onDone: () => void
-  onCancel: () => void
-}) {
+function AddForm({ projectId, onDone, onCancel }: { projectId: string; onDone: () => void; onCancel: () => void }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState('')
@@ -171,7 +174,7 @@ function AddForm({
       company: company || null,
     })
     if (error) {
-      setError(error.message)
+      setError(dutchError(error.message))
       setSaving(false)
     } else {
       onDone()
@@ -179,9 +182,9 @@ function AddForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ marginTop: '1rem', maxWidth: 400 }}>
-      <h2>Add team member</h2>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+    <form onSubmit={handleSubmit} className="card" style={{ maxWidth: 460 }} aria-label="Teamlid toevoegen">
+      <h2>Teamlid toevoegen</h2>
+      {error && <p className="error">{error}</p>}
       {contacts.length > 0 && (
         <>
           <label>
@@ -201,34 +204,34 @@ function AddForm({
         </>
       )}
       <label>
-        Name
+        Naam
         <br />
         <input required value={name} onChange={(e) => setName(e.target.value)} style={{ width: '100%' }} />
       </label>
       <br />
       <label>
-        Email
+        E-mail
         <br />
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} style={{ width: '100%' }} />
       </label>
       <br />
       <label>
-        Role
+        Functie
         <br />
         <input value={role} onChange={(e) => setRole(e.target.value)} style={{ width: '100%' }} />
       </label>
       <br />
       <label>
-        Company
+        Firma
         <br />
         <input value={company} onChange={(e) => setCompany(e.target.value)} style={{ width: '100%' }} />
       </label>
       <br />
       <button type="submit" disabled={saving}>
-        {saving ? 'Saving…' : 'Add'}
+        {saving ? 'Opslaan…' : 'Toevoegen'}
       </button>{' '}
       <button type="button" onClick={onCancel}>
-        Cancel
+        Annuleren
       </button>
     </form>
   )
@@ -258,7 +261,7 @@ function EditRow({ member, onDone }: { member: Member; onDone: () => void }) {
       })
       .eq('id', member.id)
     if (error) {
-      setError(error.message)
+      setError(dutchError(error.message))
       setSaving(false)
     } else {
       onDone()
@@ -266,89 +269,89 @@ function EditRow({ member, onDone }: { member: Member; onDone: () => void }) {
   }
 
   return (
-    <tr style={{ borderBottom: '1px solid #eee' }}>
+    <tr>
       <td colSpan={7}>
-        {error && <p style={{ color: 'crimson' }}>{error}</p>}
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" />{' '}
-        <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" />{' '}
-        <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="Role" />{' '}
-        <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Company" />{' '}
-        {member.profile_id && (
-          <select value={accessLevel} onChange={(e) => setAccessLevel(e.target.value)}>
-            <option value="">no access level</option>
-            <option value="editor">editor</option>
-            <option value="admin">admin</option>
-          </select>
-        )}{' '}
-        <label>
-          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Active
-        </label>{' '}
-        <button onClick={handleSave} disabled={saving}>
-          {saving ? 'Saving…' : 'Save'}
-        </button>{' '}
-        <button onClick={onDone}>Cancel</button>
+        {error && <p className="error">{error}</p>}
+        <div className="toolbar" style={{ margin: 0 }}>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Naam" aria-label="Naam" />
+          <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail" aria-label="E-mail" />
+          <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="Functie" aria-label="Functie" />
+          <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Firma" aria-label="Firma" />
+          {member.profile_id && (
+            <select value={accessLevel} onChange={(e) => setAccessLevel(e.target.value)} aria-label="Rechten">
+              <option value="">Lezer</option>
+              <option value="editor">Bewerker</option>
+              <option value="admin">Projectbeheerder</option>
+            </select>
+          )}
+          <label>
+            <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Actief
+          </label>
+          <button className="primary" onClick={handleSave} disabled={saving}>
+            {saving ? 'Opslaan…' : 'Opslaan'}
+          </button>
+          <button onClick={onDone}>Annuleren</button>
+        </div>
       </td>
     </tr>
   )
 }
 
+type Login = { id: string; full_name: string | null; email: string }
+
+/** Link a team member to a colleague's login (they must have signed in once). */
 function LinkRow({ member, onDone }: { member: Member; onDone: () => void }) {
-  const [email, setEmail] = useState('')
+  const [logins, setLogins] = useState<Login[] | null>(null)
+  const [profileId, setProfileId] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
+  useEffect(() => {
+    Promise.all([
+      supabase.from('profiles').select('id, full_name, email').order('full_name', { nullsFirst: false }),
+      supabase.from('project_members').select('profile_id').eq('project_id', member.project_id),
+    ]).then(([pr, pm]) => {
+      const taken = new Set(((pm.data as { profile_id: string | null }[]) ?? []).map((x) => x.profile_id))
+      const list = ((pr.data as Login[]) ?? []).filter((p) => !taken.has(p.id))
+      setLogins(list)
+      // suggest the login with the same e-mail address
+      const same = list.find((p) => member.email && p.email.toLowerCase() === member.email.toLowerCase())
+      if (same) setProfileId(same.id)
+    })
+  }, [member])
+
   async function handleLink() {
+    if (!profileId) return setError('Kies een login.')
     setSaving(true)
     setError('')
-
-    const { data: profile, error: findError } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('email', email.trim())
-      .maybeSingle()
-
-    if (findError) {
-      setError(findError.message)
-      setSaving(false)
-      return
-    }
-    if (!profile) {
-      setError('No one has signed in with that email yet. They need to log in once first (even without a project), then you can link them.')
-      setSaving(false)
-      return
-    }
-
-    const { error: updateError } = await supabase
-      .from('project_members')
-      .update({ profile_id: profile.id, access_level: 'editor' })
-      .eq('id', member.id)
-
-    if (updateError) {
-      setError(updateError.message)
-      setSaving(false)
-    } else {
-      onDone()
-    }
+    const { error } = await supabase.from('project_members').update({ profile_id: profileId, access_level: 'editor' }).eq('id', member.id)
+    setSaving(false)
+    if (error) setError(dutchError(error.message))
+    else onDone()
   }
 
   return (
-    <tr style={{ borderBottom: '1px solid #eee' }}>
+    <tr>
       <td colSpan={7}>
-        {error && <p style={{ color: 'crimson' }}>{error}</p>}
-        <p>
-          Link {member.name} to a login. They must have signed in at least once already (sign-in creates their
-          account automatically).
+        {error && <p className="error">{error}</p>}
+        <p style={{ marginTop: 0 }}>
+          Koppel <b>{member.name}</b> aan de login van een collega. Hij of zij krijgt de rechten <b>Bewerker</b> (aan te passen met
+          Bewerken). Staat de collega er niet tussen? Die moet zich eerst één keer aanmelden.
         </p>
-        <input
-          type="email"
-          placeholder="Their email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />{' '}
-        <button onClick={handleLink} disabled={saving}>
-          {saving ? 'Linking…' : 'Link'}
-        </button>{' '}
-        <button onClick={onDone}>Cancel</button>
+        <div className="toolbar" style={{ margin: 0 }}>
+          <select value={profileId} onChange={(e) => setProfileId(e.target.value)} aria-label="Login" disabled={logins === null}>
+            <option value="">{logins === null ? 'Laden…' : '— kies een collega —'}</option>
+            {(logins ?? []).map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.full_name ? `${p.full_name} (${p.email})` : p.email}
+              </option>
+            ))}
+          </select>
+          <button className="primary" onClick={handleLink} disabled={saving}>
+            {saving ? 'Koppelen…' : 'Koppelen'}
+          </button>
+          <button onClick={onDone}>Annuleren</button>
+        </div>
       </td>
     </tr>
   )

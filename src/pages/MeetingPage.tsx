@@ -74,7 +74,6 @@ type Data = {
   clientName: string | null
 }
 
-const box = { border: '1px solid #ddd', borderRadius: 6, padding: '0.75rem 1rem', margin: '1rem 0' } as const
 const ITEM_TYPES: ItemType[] = ['info', 'action', 'decision', 'risk']
 const TYPE_COLOR: Record<ItemType, string> = { info: '#374151', action: '#9a3412', decision: '#166534', risk: '#7c2d12' }
 
@@ -155,7 +154,10 @@ export default function MeetingPage() {
         ? supabase
             .from('actions')
             .select('id, origin_item_id, ref, title, owner_member_id, due_date, priority, status')
-            .in('origin_item_id', items.map((x) => x.id))
+            .in(
+              'origin_item_id',
+              items.map((x) => x.id),
+            )
         : Promise.resolve({ data: [] }),
       prevMeeting
         ? supabase
@@ -165,7 +167,13 @@ export default function MeetingPage() {
             .order('item_no')
         : Promise.resolve({ data: [] }),
       projectActions.length
-        ? supabase.from('minute_items').select('id, meeting_id').in('id', projectActions.map((a) => a.origin_item_id))
+        ? supabase
+            .from('minute_items')
+            .select('id, meeting_id')
+            .in(
+              'id',
+              projectActions.map((a) => a.origin_item_id),
+            )
         : Promise.resolve({ data: [] }),
       project.client_id
         ? supabase.from('clients').select('name').eq('id', project.client_id).maybeSingle()
@@ -220,7 +228,10 @@ export default function MeetingPage() {
     // Reload first, so the message never shows before the page reflects the new status.
     await load()
     if (error) setError(minutesError(error.message))
-    else setNotice(status === 'issued' ? 'De notulen zijn uitgegeven en kunnen niet meer gewijzigd worden.' : 'De notulen staan terug op concept.')
+    else
+      setNotice(
+        status === 'issued' ? 'De notulen zijn uitgegeven en kunnen niet meer gewijzigd worden.' : 'De notulen staan terug op concept.',
+      )
   }
 
   return (
@@ -240,8 +251,8 @@ export default function MeetingPage() {
         <strong style={{ color: meeting.status === 'issued' ? '#166534' : '#92400e' }}>{STATUS_LABEL[meeting.status]}</strong>
         {meeting.issued_at && ` op ${fmtDate(meeting.issued_at)}`}
       </div>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
-      {notice && <p style={{ color: 'green' }}>{notice}</p>}
+      {error && <p className="error">{error}</p>}
+      {notice && <p className="notice">{notice}</p>}
       <p>
         <button onClick={() => setTab('prep')} style={{ fontWeight: tab === 'prep' ? 'bold' : 'normal' }}>
           Voorbereiding
@@ -267,7 +278,9 @@ export default function MeetingPage() {
         <>
           <AttendanceEditor data={data} readOnly={readOnly} onChanged={load} onError={setError} />
           <FollowUpSection data={data} readOnly={readOnly} onChanged={load} />
-          {(project.risks_enabled || data.riskUpdatesHere.length > 0) && <RiskFollowUpSection data={data} readOnly={readOnly} onChanged={load} />}
+          {(project.risks_enabled || data.riskUpdatesHere.length > 0) && (
+            <RiskFollowUpSection data={data} readOnly={readOnly} onChanged={load} />
+          )}
           <MinutesEditor data={data} readOnly={readOnly} risksEnabled={project.risks_enabled} onChanged={load} onError={setError} />
         </>
       )}
@@ -277,13 +290,23 @@ export default function MeetingPage() {
 
 /* ---------- Voorbereiding ---------- */
 
-function Preparation({ data, projectName, projectKind, onStart }: { data: Data; projectName: string; projectKind: string; onStart: () => void }) {
+function Preparation({
+  data,
+  projectName,
+  projectKind,
+  onStart,
+}: {
+  data: Data
+  projectName: string
+  projectKind: string
+  onStart: () => void
+}) {
   const [allActions, setAllActions] = useState(false)
   const actions = data.openActions.filter((a) => allActions || data.seriesActionIds.has(a.origin_item_id))
   const member = (id: string) => data.members.find((m) => m.id === id)
   return (
     <div>
-      <section style={box}>
+      <section className="card">
         <h2 style={{ fontSize: '1.1em', marginTop: 0 }}>Project</h2>
         <div>
           {projectName} · {projectKind}
@@ -297,52 +320,54 @@ function Preparation({ data, projectName, projectKind, onStart }: { data: Data; 
         </div>
       </section>
 
-      <section style={box}>
+      <section className="card">
         <h2 style={{ fontSize: '1.1em', marginTop: 0 }}>Open acties ({actions.length})</h2>
         <label style={{ fontSize: '0.9em' }}>
-          <input type="checkbox" checked={allActions} onChange={(e) => setAllActions(e.target.checked)} /> Toon alle open acties
-          van het project (niet enkel van deze reeks)
+          <input type="checkbox" checked={allActions} onChange={(e) => setAllActions(e.target.checked)} /> Toon alle open acties van het
+          project (niet enkel van deze reeks)
         </label>
         {actions.length === 0 ? (
-          <p style={{ color: '#666' }}>Geen open acties.</p>
+          <p className="muted">Geen open acties.</p>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '0.5rem' }}>
-            <thead>
-              <tr style={{ textAlign: 'left', borderBottom: '1px solid #ccc' }}>
-                <th>Ref</th>
-                <th>Actie</th>
-                <th>Eigenaar</th>
-                <th>Deadline</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {actions.map((a) => (
-                <tr key={a.id} style={{ borderBottom: '1px solid #eee', background: a.is_overdue ? '#fef2f2' : undefined }}>
-                  <td>{a.ref}</td>
-                  <td>{a.title}</td>
-                  <td>{a.owner_name ?? <span style={{ color: '#b91c1c' }}>?</span>}</td>
-                  <td style={{ color: a.is_overdue ? '#b91c1c' : undefined, fontWeight: a.is_overdue ? 'bold' : undefined }}>
-                    {fmtDate(a.due_date) || <span style={{ color: '#b91c1c' }}>?</span>}
-                    {a.is_overdue && ' ⚠'}
-                  </td>
-                  <td>{ACTION_STATUS_LABEL[a.status] ?? a.status}</td>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr style={{ textAlign: 'left', borderBottom: '1px solid #ccc' }}>
+                  <th>Ref</th>
+                  <th>Actie</th>
+                  <th>Eigenaar</th>
+                  <th>Deadline</th>
+                  <th>Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {actions.map((a) => (
+                  <tr key={a.id} style={{ borderBottom: '1px solid #eee', background: a.is_overdue ? '#fef2f2' : undefined }}>
+                    <td>{a.ref}</td>
+                    <td>{a.title}</td>
+                    <td>{a.owner_name ?? <span style={{ color: '#b91c1c' }}>?</span>}</td>
+                    <td style={{ color: a.is_overdue ? '#b91c1c' : undefined, fontWeight: a.is_overdue ? 'bold' : undefined }}>
+                      {fmtDate(a.due_date) || <span style={{ color: '#b91c1c' }}>?</span>}
+                      {a.is_overdue && ' ⚠'}
+                    </td>
+                    <td>{ACTION_STATUS_LABEL[a.status] ?? a.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
-      <section style={box}>
+      <section className="card">
         <h2 style={{ fontSize: '1.1em', marginTop: 0 }}>
           Vorige vergadering
           {data.prev && ` (${meetingLabel(data.series.code, data.prev.number)}, ${fmtDate(data.prev.meeting_date)})`}
         </h2>
         {!data.prev ? (
-          <p style={{ color: '#666' }}>Dit is de eerste vergadering van deze reeks.</p>
+          <p className="muted">Dit is de eerste vergadering van deze reeks.</p>
         ) : data.prevItems.length === 0 ? (
-          <p style={{ color: '#666' }}>Geen notulen.</p>
+          <p className="muted">Geen notulen.</p>
         ) : (
           topicGroups(data.topics, data.prevItems).map((g) => (
             <div key={g.key}>
@@ -363,7 +388,7 @@ function ItemList({ items }: { items: Item[] }) {
       {items.map((x) => (
         <li key={x.id}>
           {x.type !== 'info' && <strong style={{ color: TYPE_COLOR[x.type] }}>{ITEM_LABEL[x.type]} </strong>}
-          <span style={{ color: '#666' }}>{x.ref}</span> {x.title}
+          <span className="muted">{x.ref}</span> {x.title}
           {x.body && <div style={{ color: '#555', whiteSpace: 'pre-wrap', fontSize: '0.9em' }}>{x.body}</div>}
         </li>
       ))}
@@ -406,62 +431,64 @@ function AttendanceEditor({
   }
 
   return (
-    <details style={box} open={!readOnly && present === 0}>
+    <details className="card" open={!readOnly && present === 0}>
       <summary style={{ cursor: 'pointer' }}>
         <strong>Aanwezigheid</strong>{' '}
         <span style={{ color: present ? '#555' : '#b91c1c' }}>
           ({present} aanwezig{data.attendees.length !== present ? `, ${data.attendees.length - present} andere` : ''})
         </span>
       </summary>
-      <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '0.5rem' }}>
-        <tbody>
-          {data.attendees.map((a) => {
-            const m = data.members.find((x) => x.id === a.member_id)
-            return (
-              <tr key={a.member_id} style={{ borderBottom: '1px solid #eee' }}>
-                <td>
-                  {m?.name ?? '?'}
-                  {m?.company && <span style={{ color: '#666' }}> ({m.company})</span>}
-                </td>
-                <td>
-                  <select
-                    value={a.attendance}
-                    disabled={readOnly}
-                    aria-label={`Aanwezigheid ${m?.name ?? ''}`}
-                    onChange={(e) =>
-                      run(
-                        supabase
-                          .from('meeting_attendees')
-                          .update({ attendance: e.target.value })
-                          .eq('meeting_id', data.meeting.id)
-                          .eq('member_id', a.member_id),
-                      )
-                    }
-                  >
-                    {(Object.keys(ATTENDANCE_LABEL) as Attendance[]).map((k) => (
-                      <option key={k} value={k}>
-                        {ATTENDANCE_LABEL[k]}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  {!readOnly && (
-                    <button
-                      title="Uit de lijst halen"
-                      onClick={() =>
-                        run(supabase.from('meeting_attendees').delete().eq('meeting_id', data.meeting.id).eq('member_id', a.member_id))
+      <div className="table-wrap">
+        <table>
+          <tbody>
+            {data.attendees.map((a) => {
+              const m = data.members.find((x) => x.id === a.member_id)
+              return (
+                <tr key={a.member_id} style={{ borderBottom: '1px solid #eee' }}>
+                  <td>
+                    {m?.name ?? '?'}
+                    {m?.company && <span className="muted"> ({m.company})</span>}
+                  </td>
+                  <td>
+                    <select
+                      value={a.attendance}
+                      disabled={readOnly}
+                      aria-label={`Aanwezigheid ${m?.name ?? ''}`}
+                      onChange={(e) =>
+                        run(
+                          supabase
+                            .from('meeting_attendees')
+                            .update({ attendance: e.target.value })
+                            .eq('meeting_id', data.meeting.id)
+                            .eq('member_id', a.member_id),
+                        )
                       }
                     >
-                      ✕
-                    </button>
-                  )}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+                      {(Object.keys(ATTENDANCE_LABEL) as Attendance[]).map((k) => (
+                        <option key={k} value={k}>
+                          {ATTENDANCE_LABEL[k]}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    {!readOnly && (
+                      <button
+                        title="Uit de lijst halen"
+                        onClick={() =>
+                          run(supabase.from('meeting_attendees').delete().eq('meeting_id', data.meeting.id).eq('member_id', a.member_id))
+                        }
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
       {!readOnly && available.length > 0 && (
         <p>
           <select value={adding} onChange={(e) => setAdding(e.target.value)} aria-label="Teamlid toevoegen">
@@ -476,7 +503,9 @@ function AttendanceEditor({
           <button
             disabled={!adding}
             onClick={async () => {
-              await run(supabase.from('meeting_attendees').insert({ meeting_id: data.meeting.id, member_id: adding, attendance: 'present' }))
+              await run(
+                supabase.from('meeting_attendees').insert({ meeting_id: data.meeting.id, member_id: adding, attendance: 'present' }),
+              )
               setAdding('')
             }}
           >
@@ -484,7 +513,7 @@ function AttendanceEditor({
           </button>
         </p>
       )}
-      {!readOnly && data.members.length === 0 && <p style={{ color: '#666' }}>Voeg eerst teamleden toe onder Team.</p>}
+      {!readOnly && data.members.length === 0 && <p className="muted">Voeg eerst teamleden toe onder Team.</p>}
     </details>
   )
 }
@@ -507,18 +536,18 @@ function FollowUpSection({ data, readOnly, onChanged }: { data: Data; readOnly: 
   const originLabel = (a: ActionRow) => (data.seriesMeetingIds.has(data.originMeeting[a.origin_item_id]) ? '' : ' (andere reeks)')
 
   return (
-    <details open style={box} data-section="followup">
+    <details open className="card" data-section="followup">
       <summary>
         <strong>Opvolging open acties</strong> ({list.length})
       </summary>
       {!readOnly && (
         <label style={{ fontSize: '0.9em' }}>
-          <input type="checkbox" checked={wholeProject} onChange={(e) => setWholeProject(e.target.checked)} /> Ook open acties uit
-          andere vergaderreeksen van dit project
+          <input type="checkbox" checked={wholeProject} onChange={(e) => setWholeProject(e.target.checked)} /> Ook open acties uit andere
+          vergaderreeksen van dit project
         </label>
       )}
       {list.length === 0 && (
-        <p style={{ color: '#666' }}>{readOnly ? 'Geen opvolging genoteerd in deze vergadering.' : 'Geen open acties om op te volgen.'}</p>
+        <p className="muted">{readOnly ? 'Geen opvolging genoteerd in deze vergadering.' : 'Geen open acties om op te volgen.'}</p>
       )}
       {list.map((a) => {
         const here = data.updatesHere.filter((u) => u.action_id === a.id)
@@ -531,7 +560,9 @@ function FollowUpSection({ data, readOnly, onChanged }: { data: Data; readOnly: 
                 <span style={{ color: '#888', fontSize: '0.85em' }}>{originLabel(a)}</span>
               </span>
               <span style={{ fontSize: '0.9em' }}>{ownerName(a.owner_member_id)}</span>
-              <span style={{ fontSize: '0.9em', color: isOverdue(a) ? 'crimson' : undefined }}>{fmtDate(a.due_date) || 'geen deadline'}</span>
+              <span style={{ fontSize: '0.9em', color: isOverdue(a) ? 'crimson' : undefined }}>
+                {fmtDate(a.due_date) || 'geen deadline'}
+              </span>
               <span style={{ fontSize: '0.9em', color: '#666' }}>{ACTION_STATUS_LABEL[a.status] ?? a.status}</span>
               {!readOnly && open !== a.id && <button onClick={() => setOpen(a.id)}>Opvolgen</button>}
               <button title="Verloop tonen" onClick={() => setHistory(history === a.id ? null : a.id)}>
@@ -572,16 +603,18 @@ function RiskFollowUpSection({ data, readOnly, onChanged }: { data: Data; readOn
   const raisedHere = new Set(data.items.map((x) => x.id))
   const updatedHere = new Set(data.riskUpdatesHere.map((u) => u.risk_id))
   const list = data.risks
-    .filter((r) => !(r.origin_item_id && raisedHere.has(r.origin_item_id)) && (updatedHere.has(r.id) || (!readOnly && isOpenRisk(r.status))))
+    .filter(
+      (r) => !(r.origin_item_id && raisedHere.has(r.origin_item_id)) && (updatedHere.has(r.id) || (!readOnly && isOpenRisk(r.status))),
+    )
     .sort((a, b) => b.score - a.score || a.ref.localeCompare(b.ref))
 
   return (
-    <details open style={box} data-section="risk-followup">
+    <details open className="card" data-section="risk-followup">
       <summary>
         <strong>Opvolging risico's</strong> ({list.length})
       </summary>
       {list.length === 0 && (
-        <p style={{ color: '#666' }}>{readOnly ? 'Geen risico-opvolging genoteerd in deze vergadering.' : 'Geen open risico\'s om op te volgen.'}</p>
+        <p className="muted">{readOnly ? 'Geen risico-opvolging genoteerd in deze vergadering.' : "Geen open risico's om op te volgen."}</p>
       )}
       {list.map((r) => (
         <div key={r.id} data-risk={r.ref} style={{ padding: '0.35rem 0', borderTop: '1px solid #f1f1f1' }}>
@@ -671,12 +704,12 @@ function MinutesEditor({
         const items = data.items.filter((x) => (s.topicNo === null ? !topics.length : x.topic_no === s.topicNo))
         const prev = s.topicNo === null ? [] : data.prevItems.filter((x) => x.topic_no === s.topicNo)
         return (
-          <section key={s.title} style={box}>
+          <section key={s.title} className="card">
             <h2 style={{ fontSize: '1.05em', margin: 0 }}>{s.title}</h2>
             {prev.length > 0 && (
               <div style={{ background: '#f1f5f9', borderLeft: '3px solid #94a3b8', padding: '0.25rem 0.75rem', margin: '0.4rem 0' }}>
                 <strong>Vorige keer</strong>{' '}
-                <span style={{ color: '#666' }}>
+                <span className="muted">
                   ({meetingLabel(data.series.code, data.prev!.number)}, {fmtDate(data.prev!.meeting_date)})
                 </span>
                 <ItemList items={prev} />
@@ -701,7 +734,7 @@ function MinutesEditor({
         )
       })}
       {orphans.length > 0 && (
-        <section style={box}>
+        <section className="card">
           <h2 style={{ fontSize: '1.05em', margin: 0 }}>Zonder agendapunt</h2>
           {orphans.map((x) => (
             <ItemRow
@@ -722,7 +755,17 @@ function MinutesEditor({
   )
 }
 
-function TypeSelect({ value, types, disabled, onChange }: { value: ItemType; types: ItemType[]; disabled?: boolean; onChange: (t: ItemType) => void }) {
+function TypeSelect({
+  value,
+  types,
+  disabled,
+  onChange,
+}: {
+  value: ItemType
+  types: ItemType[]
+  disabled?: boolean
+  onChange: (t: ItemType) => void
+}) {
   const list = types.includes(value) ? types : [...types, value]
   return (
     <select
@@ -781,8 +824,7 @@ function ItemRow({
     if (t !== item.title) run(supabase.from('minute_items').update({ title: t }).eq('id', item.id))
   }
   const setType = (t: ItemType) => run(supabase.from('minute_items').update({ type: t }).eq('id', item.id))
-  const updateAction = (values: Record<string, string | null>) =>
-    action && run(supabase.from('actions').update(values).eq('id', action.id))
+  const updateAction = (values: Record<string, string | null>) => action && run(supabase.from('actions').update(values).eq('id', action.id))
 
   return (
     <div style={{ padding: '0.3rem 0', borderTop: '1px solid #f1f1f1' }} data-item={item.ref}>
@@ -834,7 +876,13 @@ function ItemRow({
           rows={Math.max(2, body.split('\n').length)}
           onChange={(e) => setBody(e.target.value)}
           onBlur={() => {
-            if (body !== (item.body ?? '')) run(supabase.from('minute_items').update({ body: body.trim() || null }).eq('id', item.id))
+            if (body !== (item.body ?? ''))
+              run(
+                supabase
+                  .from('minute_items')
+                  .update({ body: body.trim() || null })
+                  .eq('id', item.id),
+              )
           }}
           style={{ width: '100%', marginTop: '0.25rem' }}
         />
@@ -893,7 +941,7 @@ function ItemRow({
 function ActionStatusNote({ action, data }: { action: ActionRow; data: Data }) {
   const now = ACTION_STATUS_LABEL[action.status] ?? action.status
   const issuedAt = data.meeting.issued_at
-  if (data.meeting.status !== 'issued' || !issuedAt) return <span style={{ color: '#666' }}>{now}</span>
+  if (data.meeting.status !== 'issued' || !issuedAt) return <span className="muted">{now}</span>
   const before = data.raisedUpdates.filter((u) => u.action_id === action.id && u.created_at <= issuedAt)
   const atIssue = before.length ? before[before.length - 1].status_after : 'open'
   return (
@@ -909,12 +957,15 @@ function RiskNote({ item, data }: { item: Item; data: Data }) {
   const r = data.risks.find((x) => x.origin_item_id === item.id)
   if (!r) return null
   return (
-    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.25rem', fontSize: '0.9em', flexWrap: 'wrap' }} data-risk-note={r.ref}>
+    <div
+      style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.25rem', fontSize: '0.9em', flexWrap: 'wrap' }}
+      data-risk-note={r.ref}
+    >
       <span>
         Register <strong>{r.ref}</strong>
       </span>
       <ScoreBadge probability={r.probability} impact={r.impact} />
-      <span style={{ color: '#666' }}>{RISK_STATUS_LABEL[r.status] ?? r.status}</span>
+      <span className="muted">{RISK_STATUS_LABEL[r.status] ?? r.status}</span>
       <Link to="../../risks" relative="path">
         Beoordelen in het register →
       </Link>
@@ -950,7 +1001,14 @@ function DecisionLink({
           <select
             value={item.related_action_id ?? ''}
             aria-label={`Actie bij ${item.ref}`}
-            onChange={(e) => run(supabase.from('minute_items').update({ related_action_id: e.target.value || null }).eq('id', item.id))}
+            onChange={(e) =>
+              run(
+                supabase
+                  .from('minute_items')
+                  .update({ related_action_id: e.target.value || null })
+                  .eq('id', item.id),
+              )
+            }
           >
             <option value="">— geen —</option>
             {options.map((a) => (
@@ -1059,17 +1117,7 @@ function NewItemRow({
 
 /* ---------- Notities plakken ---------- */
 
-function PastePanel({
-  data,
-  types,
-  onDone,
-  onError,
-}: {
-  data: Data
-  types: ItemType[]
-  onDone: () => void
-  onError: (m: string) => void
-}) {
+function PastePanel({ data, types, onDone, onError }: { data: Data; types: ItemType[]; onDone: () => void; onError: (m: string) => void }) {
   const topics = data.topics.filter((t) => t.is_active)
   const fallback = topics.length ? topics[topics.length - 1].topic_no : null
   const [text, setText] = useState('')
@@ -1111,13 +1159,17 @@ function PastePanel({
   }
 
   return (
-    <section style={{ ...box, background: '#f8fafc' }}>
+    <section className="card" style={{ background: 'var(--surface-alt)' }}>
       <h2 style={{ fontSize: '1.05em', marginTop: 0 }}>Notities plakken</h2>
       <p style={{ color: '#555', fontSize: '0.9em' }}>
-        Plak je notities. Een korte regel die op een agendapunt lijkt ({topics.slice(0, 3).map((t) => `"${t.name}"`).join(', ')}
+        Plak je notities. Een korte regel die op een agendapunt lijkt (
+        {topics
+          .slice(0, 3)
+          .map((t) => `"${t.name}"`)
+          .join(', ')}
         …, ook genummerd of met een dubbele punt) start dat agendapunt. Regels met "Actie:", "Beslissing:"
-        {types.includes('risk') ? ', "Risico:"' : ''} of "Info:" krijgen dat type; ingesprongen regels worden de toelichting van het
-        punt erboven. Controleer de verdeling hieronder voor je toevoegt.
+        {types.includes('risk') ? ', "Risico:"' : ''} of "Info:" krijgen dat type; ingesprongen regels worden de toelichting van het punt
+        erboven. Controleer de verdeling hieronder voor je toevoegt.
       </p>
       <textarea value={text} onChange={(e) => parse(e.target.value)} rows={8} style={{ width: '100%' }} placeholder="Plak hier…" />
       {blocks.map((b, i) => (

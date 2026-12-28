@@ -29,60 +29,64 @@ export default function ActionTable({
   const [history, setHistory] = useState<string | null>(null)
   const [refresh, setRefresh] = useState(0)
 
-  if (rows.length === 0) return <p style={{ color: '#666' }}>Geen acties gevonden.</p>
+  if (rows.length === 0) return <p className="muted">Geen acties gevonden.</p>
   return (
-    <table style={{ borderCollapse: 'collapse', width: '100%', textAlign: 'left' }} aria-label="Acties">
-      <thead>
-        <tr>
-          {['Ref', 'Actie', 'Eigenaar', 'Deadline', 'Prioriteit', 'Status', originLabel, ''].map((h) => (
-            <th key={h} style={{ ...cell, borderTop: 'none', fontSize: '0.85em', color: '#555' }}>
-              {h}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((a) => (
-          <Fragment key={a.id}>
-            <tr data-action={a.ref}>
-              <td style={{ ...cell, whiteSpace: 'nowrap' }}>{a.ref}</td>
-              <td style={cell}>{a.title}</td>
-              <td style={cell}>{a.owner_name}</td>
-              <td style={{ ...cell, whiteSpace: 'nowrap', color: isOverdue(a) ? 'crimson' : undefined }}>
-                {fmtDate(a.due_date) || '—'}
-                {isOverdue(a) && ' (te laat)'}
-              </td>
-              <td style={cell}>{PRIORITY_LABEL[a.priority]}</td>
-              <td style={cell}>{ACTION_STATUS_LABEL[a.status] ?? a.status}</td>
-              <td style={cell}>{a.origin}</td>
-              <td style={{ ...cell, whiteSpace: 'nowrap' }}>
-                {canFollowUp(a) && open !== a.id && <button onClick={() => setOpen(a.id)}>Opvolgen</button>}{' '}
-                <button onClick={() => setHistory(history === a.id ? null : a.id)}>{history === a.id ? 'Verberg verloop' : 'Verloop'}</button>
-              </td>
-            </tr>
-            {(open === a.id || history === a.id) && (
-              <tr>
-                <td colSpan={8} style={{ padding: '0 0.5rem 0.5rem' }}>
-                  {open === a.id && (
-                    <FollowUpForm
-                      action={a}
-                      meetingId={null}
-                      onCancel={() => setOpen(null)}
-                      onDone={() => {
-                        setOpen(null)
-                        setRefresh((r) => r + 1)
-                        onChanged()
-                      }}
-                    />
-                  )}
-                  {history === a.id && <ActionTimeline actionId={a.id} refreshKey={refresh} />}
+    <div className="table-wrap">
+      <table aria-label="Acties">
+        <thead>
+          <tr>
+            {['Ref', 'Actie', 'Eigenaar', 'Deadline', 'Prioriteit', 'Status', originLabel, ''].map((h) => (
+              <th key={h} style={{ ...cell, borderTop: 'none', fontSize: '0.85em', color: '#555' }}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((a) => (
+            <Fragment key={a.id}>
+              <tr data-action={a.ref}>
+                <td style={{ ...cell, whiteSpace: 'nowrap' }}>{a.ref}</td>
+                <td style={cell}>{a.title}</td>
+                <td style={cell}>{a.owner_name}</td>
+                <td style={{ ...cell, whiteSpace: 'nowrap', color: isOverdue(a) ? 'crimson' : undefined }}>
+                  {fmtDate(a.due_date) || '—'}
+                  {isOverdue(a) && ' (te laat)'}
+                </td>
+                <td style={cell}>{PRIORITY_LABEL[a.priority]}</td>
+                <td style={cell}>{ACTION_STATUS_LABEL[a.status] ?? a.status}</td>
+                <td style={cell}>{a.origin}</td>
+                <td style={cell} className="row-actions">
+                  {canFollowUp(a) && open !== a.id && <button onClick={() => setOpen(a.id)}>Opvolgen</button>}{' '}
+                  <button onClick={() => setHistory(history === a.id ? null : a.id)}>
+                    {history === a.id ? 'Verberg verloop' : 'Verloop'}
+                  </button>
                 </td>
               </tr>
-            )}
-          </Fragment>
-        ))}
-      </tbody>
-    </table>
+              {(open === a.id || history === a.id) && (
+                <tr>
+                  <td colSpan={8} style={{ padding: '0 0.5rem 0.5rem' }}>
+                    {open === a.id && (
+                      <FollowUpForm
+                        action={a}
+                        meetingId={null}
+                        onCancel={() => setOpen(null)}
+                        onDone={() => {
+                          setOpen(null)
+                          setRefresh((r) => r + 1)
+                          onChanged()
+                        }}
+                      />
+                    )}
+                    {history === a.id && <ActionTimeline actionId={a.id} refreshKey={refresh} />}
+                  </td>
+                </tr>
+              )}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

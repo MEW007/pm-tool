@@ -186,10 +186,10 @@ const go = async (page, hash) => {
 
   // Team: add a member from the address book
   await p.click('nav >> text=Team')
-  await p.click('text=+ Add team member')
+  await p.click('text=+ Teamlid toevoegen')
   await p.selectOption('form >> label:has-text("Kies uit adresboek") >> select', { label: 'Arne Architect (Studio A)' })
-  check((await p.inputValue('form >> label:has-text("Email") >> input')) === 'arne@studio-a.be', 'Picking a contact fills e-mail')
-  await p.click('form >> button:has-text("Add")')
+  check((await p.inputValue('form >> label:has-text("E-mail") >> input')) === 'arne@studio-a.be', 'Picking a contact fills e-mail')
+  await p.click('form >> button:has-text("Toevoegen")')
   await p.waitForSelector('td:has-text("Arne Architect")')
   const linked = await q("select pm.contact_id is not null as linked from project_members pm join projects p on p.id=pm.project_id where p.code='KY' and pm.name='Arne Architect'")
   check(linked.length === 1 && linked[0].linked, 'Team member stored with contact_id')

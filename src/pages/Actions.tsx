@@ -33,7 +33,13 @@ export default function Actions() {
     if (ac.error) return setError(minutesError(ac.error.message))
     const actions = (ac.data as ActionRow[]) ?? []
     const origins = actions.length
-      ? await supabase.from('minute_items').select('id, meeting_id').in('id', actions.map((a) => a.origin_item_id))
+      ? await supabase
+          .from('minute_items')
+          .select('id, meeting_id')
+          .in(
+            'id',
+            actions.map((a) => a.origin_item_id),
+          )
       : { data: [] }
     const memberList = (mem.data as Member[]) ?? []
     const seriesList = (se.data as SeriesRow[]) ?? []
@@ -72,8 +78,8 @@ export default function Actions() {
 
   return (
     <div>
-      <h1 style={{ fontSize: '1.8em' }}>Acties</h1>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      <h1>Acties</h1>
+      {error && <p className="error">{error}</p>}
       <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
         <label>
           Status{' '}

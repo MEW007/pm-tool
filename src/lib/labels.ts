@@ -23,5 +23,7 @@ export function dutchError(message: string): string {
   if (message.includes('duplicate key') && message.includes('projects_code_key')) return 'Deze projectcode bestaat al.'
   if (message.includes('company_role') && message.includes('does not exist'))
     return 'De database is nog niet bijgewerkt (migratie 006 ontbreekt).'
+  if (message.includes('You can only change your own name')) return 'Je kan enkel je eigen naam wijzigen.'
+  if (message.includes('A name is required')) return 'Vul een naam in.'
   return message
 }

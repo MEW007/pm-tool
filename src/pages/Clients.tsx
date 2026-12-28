@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import AdminNav from '../components/AdminNav'
 import { useCompany } from '../lib/CompanyContext'
 import { dutchError } from '../lib/labels'
 import { supabase } from '../lib/supabase'
@@ -30,56 +29,56 @@ export default function Clients() {
     if (isCompanyStaff) load()
   }, [isCompanyStaff])
 
-  if (roleLoading) return <main style={{ padding: '2rem' }}>Laden…</main>
+  if (roleLoading) return <main className="page muted">Laden…</main>
   if (!isCompanyStaff) return <NoAccess />
 
   const shown = (clients ?? []).filter((c) => showInactive || c.is_active)
 
   return (
-    <main style={{ fontFamily: 'sans-serif', padding: '2rem', maxWidth: 900 }}>
-      <AdminNav />
+    <main className="page">
       <h1>Klanten</h1>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      {error && <p className="error">{error}</p>}
       <label>
-        <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> Toon ook
-        niet-actieve klanten
+        <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> Toon ook niet-actieve klanten
       </label>
       {clients === null ? (
         <p>Laden…</p>
       ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '0.5rem' }}>
-          <thead>
-            <tr style={{ textAlign: 'left', borderBottom: '1px solid #ccc' }}>
-              <th>Naam</th>
-              <th>Btw-nummer</th>
-              <th>Adres</th>
-              <th>Actief</th>
-              {isCompanyAdmin && <th></th>}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((c) => (
-              <tr key={c.id} style={{ borderBottom: '1px solid #eee', color: c.is_active ? undefined : '#999' }}>
-                <td>{c.name}</td>
-                <td>{c.vat_number}</td>
-                <td>{c.address}</td>
-                <td>{c.is_active ? 'Ja' : 'Nee'}</td>
-                {isCompanyAdmin && (
-                  <td>
-                    <button onClick={() => setEditing(c)}>Bewerken</button>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr style={{ textAlign: 'left', borderBottom: '1px solid #ccc' }}>
+                <th>Naam</th>
+                <th>Btw-nummer</th>
+                <th>Adres</th>
+                <th>Actief</th>
+                {isCompanyAdmin && <th></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((c) => (
+                <tr key={c.id} style={{ borderBottom: '1px solid #eee', color: c.is_active ? undefined : '#999' }}>
+                  <td>{c.name}</td>
+                  <td>{c.vat_number}</td>
+                  <td>{c.address}</td>
+                  <td>{c.is_active ? 'Ja' : 'Nee'}</td>
+                  {isCompanyAdmin && (
+                    <td>
+                      <button onClick={() => setEditing(c)}>Bewerken</button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+              {shown.length === 0 && (
+                <tr>
+                  <td colSpan={5} style={{ color: '#666', padding: '0.5rem 0' }}>
+                    Nog geen klanten.
                   </td>
-                )}
-              </tr>
-            ))}
-            {shown.length === 0 && (
-              <tr>
-                <td colSpan={5} style={{ color: '#666', padding: '0.5rem 0' }}>
-                  Nog geen klanten.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
       {isCompanyAdmin &&
         (editing ? (
@@ -96,7 +95,7 @@ export default function Clients() {
             <button onClick={() => setEditing('new')}>+ Nieuwe klant</button>
           </p>
         ))}
-      {!isCompanyAdmin && <p style={{ color: '#666' }}>Klanten toevoegen of wijzigen kan enkel een beheerder.</p>}
+      {!isCompanyAdmin && <p className="muted">Klanten toevoegen of wijzigen kan enkel een beheerder.</p>}
     </main>
   )
 }
@@ -126,7 +125,7 @@ function ClientForm({ client, onDone, onCancel }: { client: Client | null; onDon
   return (
     <form onSubmit={handleSubmit} style={{ marginTop: '1rem', maxWidth: 450 }}>
       <h2>{client ? 'Klant bewerken' : 'Nieuwe klant'}</h2>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      {error && <p className="error">{error}</p>}
       <label>
         Naam
         <br />
@@ -164,7 +163,7 @@ function ClientForm({ client, onDone, onCancel }: { client: Client | null; onDon
 
 export function NoAccess() {
   return (
-    <main style={{ fontFamily: 'sans-serif', padding: '2rem', maxWidth: 600 }}>
+    <main className="page narrow">
       <h1>Geen toegang</h1>
       <p>Je account heeft nog geen bedrijfsrol. Vraag een beheerder om je toegang te geven (Gebruikers).</p>
     </main>

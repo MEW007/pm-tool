@@ -63,8 +63,8 @@ export default function ProjectSettings() {
   return (
     <form onSubmit={handleSubmit} style={{ maxWidth: 500 }}>
       <h1>Instellingen</h1>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
-      {saved && <p style={{ color: 'green' }}>Opgeslagen.</p>}
+      {error && <p className="error">{error}</p>}
+      {saved && <p className="notice">Opgeslagen.</p>}
       <label>
         Code
         <br />
@@ -112,8 +112,8 @@ export default function ProjectSettings() {
       )}
       <br />
       <label>
-        <input type="checkbox" checked={risksEnabled} onChange={(e) => setRisksEnabled(e.target.checked)} /> Risicoregister
-        gebruiken voor dit project
+        <input type="checkbox" checked={risksEnabled} onChange={(e) => setRisksEnabled(e.target.checked)} /> Risicoregister gebruiken voor
+        dit project
       </label>
       <p>
         <button type="submit" disabled={saving}>

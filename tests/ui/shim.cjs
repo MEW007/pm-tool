@@ -85,19 +85,25 @@ http
     const url = new URL(req.url, 'http://x')
     if (url.pathname === '/__log') return send(res, 200, log)
     if (url.pathname.startsWith('/auth/v1/')) return send(res, 200, {})
-    const m = url.pathname.match(/^\/rest\/v1\/([a-z_]+)$/)
+    const m = url.pathname.match(/^\/rest\/v1\/(rpc\/)?([a-z_]+)$/)
     if (!m) return send(res, 404, { message: 'not found' })
     let body = ''
     for await (const c of req) body += c
     const client = await pool.connect()
     const uid = jwtSub(req)
     try {
-      const table = ident(m[1])
+      const isRpc = !!m[1]
+      const table = ident(m[2])
       const p = url.searchParams
       const vals = []
       const wantRows = (req.headers.prefer || '').includes('return=representation')
       let sql
-      if (req.method === 'GET') {
+      if (isRpc && req.method === 'POST') {
+        // POST /rest/v1/rpc/fn {arg: value} -> select fn(arg => value)
+        const args = JSON.parse(body || '{}')
+        const named = Object.keys(args).map((k) => { vals.push(args[k]); return `${ident(k)} => $${vals.length}` }).join(', ')
+        sql = `select ${table}(${named}) as result`
+      } else if (req.method === 'GET') {
         const limit = p.get('limit') ? ' limit ' + Number(p.get('limit')) : ''
         sql = `select ${selectList(p.get('select'))} from ${table}${whereClause(p, vals)}${orderBy(p.get('order'))}${limit}`
       } else if (req.method === 'POST') {
@@ -122,6 +128,7 @@ http
       const r = await client.query(sql, vals)
       await client.query('commit')
       log.push({ uid, method: req.method, sql, rows: r.rowCount })
+      if (isRpc) return send(res, 200, r.rows[0] ? r.rows[0].result : null)
       if (req.method === 'GET') {
         if ((req.headers.accept || '').includes('vnd.pgrst.object')) {
           if (r.rows.length !== 1) {

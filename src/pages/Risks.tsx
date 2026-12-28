@@ -1,15 +1,6 @@
 import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'react'
 import { RiskFollowUpForm, RiskTimeline, ScoreBadge } from '../components/RiskFollowUp'
-import {
-  fmtDate,
-  isOpenRisk,
-  meetingLabel,
-  minutesError,
-  RISK_COLUMNS,
-  RISK_STATUS_LABEL,
-  type Member,
-  type Risk,
-} from '../lib/meetings'
+import { fmtDate, isOpenRisk, meetingLabel, minutesError, RISK_COLUMNS, RISK_STATUS_LABEL, type Member, type Risk } from '../lib/meetings'
 import { useProject } from '../lib/ProjectContext'
 import { supabase } from '../lib/supabase'
 
@@ -65,8 +56,8 @@ export default function Risks() {
   if (!project.risks_enabled)
     return (
       <div>
-        <h1 style={{ fontSize: '1.8em' }}>Risico's</h1>
-        <p style={{ color: '#666' }}>Het risicoregister staat uit voor dit project. Een projectbeheerder kan het aanzetten onder Instellingen.</p>
+        <h1>Risico's</h1>
+        <p className="muted">Het risicoregister staat uit voor dit project. Een projectbeheerder kan het aanzetten onder Instellingen.</p>
       </div>
     )
 
@@ -86,8 +77,8 @@ export default function Risks() {
 
   return (
     <div>
-      <h1 style={{ fontSize: '1.8em' }}>Risico's</h1>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      <h1>Risico's</h1>
+      {error && <p className="error">{error}</p>}
       <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.75rem', alignItems: 'center' }}>
         <label>
           Status{' '}
@@ -129,79 +120,81 @@ export default function Risks() {
       {risks === null ? (
         <p>Laden…</p>
       ) : shown.length === 0 ? (
-        <p style={{ color: '#666' }}>Geen risico's gevonden.</p>
+        <p className="muted">Geen risico's gevonden.</p>
       ) : (
-        <table style={{ borderCollapse: 'collapse', width: '100%', textAlign: 'left' }} aria-label="Risico's">
-          <thead>
-            <tr>
-              {['Ref', 'Risico', 'Maatregel', 'Score', 'Eigenaar', 'Status', 'Deadline', 'Herkomst', ''].map((h) => (
-                <th key={h} style={{ ...cell, borderTop: 'none', fontSize: '0.85em', color: '#555' }}>
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((r) => {
-              const mine = !!membership && r.owner_member_id === membership.id
-              return (
-                <Fragment key={r.id}>
-                  <tr data-risk={r.ref}>
-                    <td style={{ ...cell, whiteSpace: 'nowrap' }}>{r.ref}</td>
-                    <td style={cell}>{r.title}</td>
-                    <td style={{ ...cell, whiteSpace: 'pre-wrap' }} data-col="maatregel">
-                      {r.mitigation || '—'}
-                    </td>
-                    <td style={cell}>
-                      <ScoreBadge probability={r.probability} impact={r.impact} />
-                    </td>
-                    <td style={cell}>{ownerName(r.owner_member_id)}</td>
-                    <td style={cell}>{RISK_STATUS_LABEL[r.status] ?? r.status}</td>
-                    <td style={{ ...cell, whiteSpace: 'nowrap' }}>{fmtDate(r.due_date) || '—'}</td>
-                    <td style={cell}>{r.origin}</td>
-                    <td style={{ ...cell, whiteSpace: 'nowrap' }}>
-                      <button onClick={() => toggle(r.id, 'details')}>Details</button>{' '}
-                      {canEdit && <button onClick={() => toggle(r.id, 'edit')}>Bewerken</button>}{' '}
-                      {(canEdit || mine) && <button onClick={() => toggle(r.id, 'followup')}>Opvolgen</button>}{' '}
-                      <button onClick={() => toggle(r.id, 'history')}>Verloop</button>
-                    </td>
-                  </tr>
-                  {open?.id === r.id && (
-                    <tr>
-                      <td colSpan={9} style={{ padding: '0 0.5rem 0.5rem' }}>
-                        {open.mode === 'details' && <RiskDetails risk={r} />}
-                        {open.mode === 'edit' && (
-                          <RiskForm
-                            projectId={project.id}
-                            risk={r}
-                            members={members}
-                            onCancel={() => setOpen(null)}
-                            onDone={() => {
-                              setOpen(null)
-                              load()
-                            }}
-                          />
-                        )}
-                        {open.mode === 'followup' && (
-                          <RiskFollowUpForm
-                            risk={r}
-                            meetingId={null}
-                            onCancel={() => setOpen(null)}
-                            onDone={() => {
-                              setOpen(null)
-                              load()
-                            }}
-                          />
-                        )}
-                        {open.mode === 'history' && <RiskTimeline riskId={r.id} refreshKey={refresh} />}
+        <div className="table-wrap">
+          <table aria-label="Risico's">
+            <thead>
+              <tr>
+                {['Ref', 'Risico', 'Maatregel', 'Score', 'Eigenaar', 'Status', 'Deadline', 'Herkomst', ''].map((h) => (
+                  <th key={h} style={{ ...cell, borderTop: 'none', fontSize: '0.85em', color: '#555' }}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => {
+                const mine = !!membership && r.owner_member_id === membership.id
+                return (
+                  <Fragment key={r.id}>
+                    <tr data-risk={r.ref}>
+                      <td style={{ ...cell, whiteSpace: 'nowrap' }}>{r.ref}</td>
+                      <td style={cell}>{r.title}</td>
+                      <td style={{ ...cell, whiteSpace: 'pre-wrap' }} data-col="maatregel">
+                        {r.mitigation || '—'}
+                      </td>
+                      <td style={cell}>
+                        <ScoreBadge probability={r.probability} impact={r.impact} />
+                      </td>
+                      <td style={cell}>{ownerName(r.owner_member_id)}</td>
+                      <td style={cell}>{RISK_STATUS_LABEL[r.status] ?? r.status}</td>
+                      <td style={{ ...cell, whiteSpace: 'nowrap' }}>{fmtDate(r.due_date) || '—'}</td>
+                      <td style={cell}>{r.origin}</td>
+                      <td style={cell} className="row-actions">
+                        <button onClick={() => toggle(r.id, 'details')}>Details</button>{' '}
+                        {canEdit && <button onClick={() => toggle(r.id, 'edit')}>Bewerken</button>}{' '}
+                        {(canEdit || mine) && <button onClick={() => toggle(r.id, 'followup')}>Opvolgen</button>}{' '}
+                        <button onClick={() => toggle(r.id, 'history')}>Verloop</button>
                       </td>
                     </tr>
-                  )}
-                </Fragment>
-              )
-            })}
-          </tbody>
-        </table>
+                    {open?.id === r.id && (
+                      <tr>
+                        <td colSpan={9} style={{ padding: '0 0.5rem 0.5rem' }}>
+                          {open.mode === 'details' && <RiskDetails risk={r} />}
+                          {open.mode === 'edit' && (
+                            <RiskForm
+                              projectId={project.id}
+                              risk={r}
+                              members={members}
+                              onCancel={() => setOpen(null)}
+                              onDone={() => {
+                                setOpen(null)
+                                load()
+                              }}
+                            />
+                          )}
+                          {open.mode === 'followup' && (
+                            <RiskFollowUpForm
+                              risk={r}
+                              meetingId={null}
+                              onCancel={() => setOpen(null)}
+                              onDone={() => {
+                                setOpen(null)
+                                load()
+                              }}
+                            />
+                          )}
+                          {open.mode === 'history' && <RiskTimeline riskId={r.id} refreshKey={refresh} />}
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
       <p style={{ color: '#666', fontSize: '0.85em' }}>
         Score = kans × impact (1–5 elk): 1–4 laag, 5–9 midden, 10–14 hoog, 15–25 zeer hoog. De status verandert enkel via "Opvolgen", zodat
@@ -295,8 +288,12 @@ function RiskForm({
   )
 
   return (
-    <form onSubmit={handleSubmit} style={{ background: '#f8fafc', padding: '0.5rem 0.75rem', borderRadius: 6, margin: '0.5rem 0' }} aria-label="Risico">
-      {error && <p style={{ color: 'crimson', margin: '0 0 0.3rem' }}>{error}</p>}
+    <form onSubmit={handleSubmit} className="panel" aria-label="Risico">
+      {error && (
+        <p className="error" style={{ margin: '0 0 0.3rem' }}>
+          {error}
+        </p>
+      )}
       <label style={{ display: 'block' }}>
         Titel{titleFromMinutes && <span style={{ color: '#666', fontSize: '0.85em' }}> (wijzig je in de notulen)</span>}
         <br />

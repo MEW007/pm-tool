@@ -1,13 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import {
-  describeRiskUpdate,
-  fmtDate,
-  isOpenRisk,
-  meetingLabel,
-  minutesError,
-  RISK_STATUS_LABEL,
-  scoreLevel,
-} from '../lib/meetings'
+import { describeRiskUpdate, fmtDate, isOpenRisk, meetingLabel, minutesError, RISK_STATUS_LABEL, scoreLevel } from '../lib/meetings'
 import { supabase } from '../lib/supabase'
 
 /** Score (probability x impact) as a coloured badge. */
@@ -18,7 +10,14 @@ export function ScoreBadge({ probability, impact }: { probability: number; impac
     <span
       title={`Kans ${probability} × impact ${impact} = ${score} (${lvl.label})`}
       data-score={score}
-      style={{ background: lvl.background, color: lvl.color, borderRadius: 4, padding: '0 0.4em', fontWeight: 'bold', whiteSpace: 'nowrap' }}
+      style={{
+        background: lvl.background,
+        color: lvl.color,
+        borderRadius: 4,
+        padding: '0 0.4em',
+        fontWeight: 'bold',
+        whiteSpace: 'nowrap',
+      }}
     >
       {score}
     </span>
@@ -54,7 +53,9 @@ export function RiskFollowUpForm({
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if ((closing || closed) && !comment.trim()) {
-      setError(closing ? 'Geef aan waarom het risico afgesloten wordt (of wat er gebeurd is).' : 'Geef een reden om het risico te heropenen.')
+      setError(
+        closing ? 'Geef aan waarom het risico afgesloten wordt (of wat er gebeurd is).' : 'Geef een reden om het risico te heropenen.',
+      )
       return
     }
     if (!comment.trim() && status === risk.status && probability === risk.probability && impact === risk.impact) {
@@ -78,8 +79,12 @@ export function RiskFollowUpForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ background: '#f8fafc', padding: '0.5rem 0.75rem', borderRadius: 6, margin: '0.3rem 0' }}>
-      {error && <p style={{ color: 'crimson', margin: '0 0 0.3rem' }}>{error}</p>}
+    <form onSubmit={handleSubmit} className="panel">
+      {error && (
+        <p className="error" style={{ margin: '0 0 0.3rem' }}>
+          {error}
+        </p>
+      )}
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
         <label>
           Status{' '}
@@ -112,7 +117,13 @@ export function RiskFollowUpForm({
       <label style={{ display: 'block', marginTop: '0.3rem' }}>
         {closing ? 'Waarom afgesloten / wat is er gebeurd (verplicht)' : closed ? 'Reden om te heropenen (verplicht)' : 'Opmerking'}
         <br />
-        <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} style={{ width: '100%' }} aria-label="Opmerking risico" />
+        <textarea
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          rows={2}
+          style={{ width: '100%' }}
+          aria-label="Opmerking risico"
+        />
       </label>
       <button type="submit" disabled={saving}>
         {saving ? 'Opslaan…' : closed ? 'Heropenen' : closing ? 'Afsluiten' : 'Opvolging opslaan'}
@@ -149,13 +160,15 @@ export function RiskTimeline({ riskId, refreshKey }: { riskId: string; refreshKe
   useEffect(() => {
     supabase
       .from('v_risk_timeline')
-      .select('meeting_id, series_code, meeting_number, meeting_date, event_type, comment, status_before, status_after, probability_after, impact_after, created_at')
+      .select(
+        'meeting_id, series_code, meeting_number, meeting_date, event_type, comment, status_before, status_after, probability_after, impact_after, created_at',
+      )
       .eq('risk_id', riskId)
       .order('created_at')
       .then(({ data }) => setRows((data as TimelineRow[]) ?? []))
   }, [riskId, refreshKey])
 
-  if (rows === null) return <p style={{ color: '#666' }}>Laden…</p>
+  if (rows === null) return <p className="muted">Laden…</p>
   return (
     <ol style={{ margin: '0.3rem 0', paddingLeft: '1.2rem' }} aria-label="Verloop risico">
       {rows.map((r, i) => {

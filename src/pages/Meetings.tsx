@@ -1,16 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { KIND_LABEL, type ProjectKind } from '../lib/labels'
-import {
-  fmtDate,
-  meetingLabel,
-  minutesError,
-  STATUS_LABEL,
-  today,
-  type Meeting,
-  type Member,
-  type Series,
-} from '../lib/meetings'
+import { fmtDate, meetingLabel, minutesError, STATUS_LABEL, today, type Meeting, type Member, type Series } from '../lib/meetings'
 import { useProject } from '../lib/ProjectContext'
 import { supabase } from '../lib/supabase'
 
@@ -60,9 +51,9 @@ export default function Meetings() {
   return (
     <div style={{ maxWidth: 800 }}>
       <h1>Vergaderingen</h1>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      {error && <p className="error">{error}</p>}
       {series.length === 0 && (
-        <p style={{ color: '#666' }}>
+        <p className="muted">
           Nog geen vergaderreeksen in dit project.{' '}
           {isAdmin ? 'Maak hieronder een reeks aan, bv. een Werfvergadering.' : 'Een projectbeheerder maakt de reeksen aan.'}
         </p>
@@ -162,7 +153,7 @@ function NewMeetingForm({ series, projectId, onCancel }: { series: Series; proje
 
   return (
     <form onSubmit={handleSubmit} style={{ background: '#f8fafc', padding: '0.5rem 0.75rem', borderRadius: 6 }}>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      {error && <p className="error">{error}</p>}
       <label>
         Datum <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
       </label>{' '}
@@ -263,7 +254,7 @@ function NewSeriesForm({
   return (
     <form onSubmit={handleSubmit} style={{ marginTop: '1rem', maxWidth: 500 }}>
       <h2>Nieuwe vergaderreeks</h2>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      {error && <p className="error">{error}</p>}
       <label>
         Vergadertype
         <br />
@@ -277,8 +268,8 @@ function NewSeriesForm({
         </select>
       </label>
       <label style={{ fontSize: '0.9em' }}>
-        <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Ook types voor andere
-        soorten projecten tonen (dit project: {KIND_LABEL[projectKind]})
+        <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Ook types voor andere soorten projecten
+        tonen (dit project: {KIND_LABEL[projectKind]})
       </label>
       <br />
       <label>
@@ -300,7 +291,7 @@ function NewSeriesForm({
       </label>
       <fieldset style={{ marginTop: '0.5rem' }}>
         <legend>Standaard aanwezigen (voor de eerste vergadering)</legend>
-        {members.length === 0 && <span style={{ color: '#666' }}>Nog geen teamleden; voeg ze toe onder Team.</span>}
+        {members.length === 0 && <span className="muted">Nog geen teamleden; voeg ze toe onder Team.</span>}
         {members.map((m) => (
           <label key={m.id} style={{ display: 'block' }}>
             <input
@@ -309,7 +300,7 @@ function NewSeriesForm({
               onChange={(e) => setDefaults(e.target.checked ? [...defaults, m.id] : defaults.filter((x) => x !== m.id))}
             />{' '}
             {m.name}
-            {m.company && <span style={{ color: '#666' }}> ({m.company})</span>}
+            {m.company && <span className="muted"> ({m.company})</span>}
           </label>
         ))}
       </fieldset>
