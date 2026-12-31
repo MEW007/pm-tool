@@ -111,7 +111,7 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
   await q("insert into project_members (project_id, name, email, profile_id) select $1, email, email, id from profiles p where not exists (select 1 from project_members m where m.project_id = $1 and m.profile_id = p.id)", [DEMO])
   await p.reload()
   await p.locator('tr', { hasText: 'Zonder login' }).locator('button:has-text("Login koppelen")').click()
-  check(await p.locator('text=Er is geen login om te koppelen').isVisible(), 'No login left to link: the picker says why')
+  check(await p.locator('text=Er is geen login om te koppelen').waitFor({ timeout: 5000 }).then(() => true, () => false), 'No login left to link: the picker says why')
 
   // 5. Project menu in Dutch; the project opens on Vergaderingen
   await p.goto(`${APP}#/projects/${DEMO}`)
