@@ -103,6 +103,15 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
   await p.click('button:text-is("Koppelen")')
   check(await dbEventually("select profile_id, access_level from project_members where name = 'Olga extern'", [], (r) => r[0].profile_id === USERS.olga.id && r[0].access_level === 'editor'), 'Team member linked to the login as Bewerker')
   await shot(p, 'team')
+  // every login is now in the team: the picker explains instead of showing an empty list
+  await q("insert into project_members (project_id, name) values ($1, 'Zonder login')", [DEMO])
+  for (const u of Object.values(USERS)) {
+    await q("insert into project_members (project_id, name, email, profile_id) select $1, $2, $2, $3 where not exists (select 1 from project_members where project_id = $1 and profile_id = $3)", [DEMO, u.email, u.id])
+  }
+  await q("insert into project_members (project_id, name, email, profile_id) select $1, email, email, id from profiles p where not exists (select 1 from project_members m where m.project_id = $1 and m.profile_id = p.id)", [DEMO])
+  await p.reload()
+  await p.locator('tr', { hasText: 'Zonder login' }).locator('button:has-text("Login koppelen")').click()
+  check(await p.locator('text=Er is geen login om te koppelen').isVisible(), 'No login left to link: the picker says why')
 
   // 5. Project menu in Dutch; the project opens on Vergaderingen
   await p.goto(`${APP}#/projects/${DEMO}`)

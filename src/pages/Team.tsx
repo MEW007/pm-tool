@@ -338,20 +338,30 @@ function LinkRow({ member, onDone }: { member: Member; onDone: () => void }) {
           Koppel <b>{member.name}</b> aan de login van een collega. Hij of zij krijgt de rechten <b>Bewerker</b> (aan te passen met
           Bewerken). Staat de collega er niet tussen? Die moet zich eerst één keer aanmelden.
         </p>
-        <div className="toolbar" style={{ margin: 0 }}>
-          <select value={profileId} onChange={(e) => setProfileId(e.target.value)} aria-label="Login" disabled={logins === null}>
-            <option value="">{logins === null ? 'Laden…' : '— kies een collega —'}</option>
-            {(logins ?? []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.full_name ? `${p.full_name} (${p.email})` : p.email}
-              </option>
-            ))}
-          </select>
-          <button className="primary" onClick={handleLink} disabled={saving}>
-            {saving ? 'Koppelen…' : 'Koppelen'}
-          </button>
-          <button onClick={onDone}>Annuleren</button>
-        </div>
+        {logins !== null && logins.length === 0 ? (
+          <div className="toolbar" style={{ margin: 0 }}>
+            <p className="warning" role="status" style={{ margin: 0 }}>
+              Er is geen login om te koppelen: elke collega met een login staat al in dit team. Een login kan maar één keer per project
+              gekoppeld zijn. Nieuwe collega's verschijnen hier zodra ze zich één keer aangemeld hebben.
+            </p>
+            <button onClick={onDone}>Sluiten</button>
+          </div>
+        ) : (
+          <div className="toolbar" style={{ margin: 0 }}>
+            <select value={profileId} onChange={(e) => setProfileId(e.target.value)} aria-label="Login" disabled={logins === null}>
+              <option value="">{logins === null ? 'Laden…' : '— kies een collega —'}</option>
+              {(logins ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.full_name ? `${p.full_name} (${p.email})` : p.email}
+                </option>
+              ))}
+            </select>
+            <button className="primary" onClick={handleLink} disabled={saving}>
+              {saving ? 'Koppelen…' : 'Koppelen'}
+            </button>
+            <button onClick={onDone}>Annuleren</button>
+          </div>
+        )}
       </td>
     </tr>
   )
